@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>部室の工具図鑑 置き場所ガイド版</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 部室の頼れる先輩。気さくだけど中身は正確
+IDEA: 赤い工具箱の蓋と、工具に貼ったラベルテープ
+PICTURE: 検索ボックスと、絵・写真付きラベルカードの一覧そのもの
+COLOUR/TYPE: 工具箱の赤 #c8102e・鋼のグレー・黒テープ / Dela Gothic One + Zen Kaku Gothic New
+LAYOUT: 赤い蓋の帯に検索、絞り込みチップ、カード一覧、タップで詳細シート */
+:root{color-scheme:light dark;--bg:light-dark(#eceeef,#121416);--panel:light-dark(#fff,#1d2023);--ink:light-dark(#15181b,#eef0f2);--sub:light-dark(#535a61,#a9b0b7);--red:#c8102e;--redd:light-dark(#a50d25,#ff5d73);--line:light-dark(#d3d7db,#33383d);--steel:light-dark(#bcc3ca,#7d8891);--steel2:light-dark(#8e979f,#a7b0b8);--well:light-dark(#f3f4f5,#26292d);--tag:light-dark(#f6edcb,#3a3420);--tagink:light-dark(#4a3d10,#f0dfa6);--ok:light-dark(#1f7a3a,#5fd07f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #f5b400;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.lid{background:var(--red);color:#fff;padding:22px max(5vw,16px) 26px;background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.07) 0 2px,transparent 2px 16px)}
+.lid h1{font:400 clamp(30px,6vw,48px)/1.05 "Dela Gothic One",sans-serif;margin:0 0 6px;text-wrap:balance}
+.lid p{margin:0 0 16px;font-size:15px}
+.sbox{display:flex;gap:8px;max-width:760px}
+.sbox input{flex:1;height:52px;border:0;border-radius:10px;padding:0 16px;font-size:17px;background:#fff;color:#15181b;box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:0;cursor:pointer;font-weight:700}
+.sbox .btn{height:52px;background:#15181b;color:#fff;white-space:nowrap}
+</style>
+<header class="lid">
+  <h1>部室の工具図鑑</h1>
+  <p>工具の名前・通称・使う場面からさがせます。部室での「おすすめの置き場所」付き。</p>
+  <div class="sbox"><input id="q" type="search" placeholder="例：ウマ、らちぇっと、ブレーキ" aria-label="工具を検索" autocomplete="off"><button class="btn" id="addBtn" hidden>＋登録</button></div>
+</header>
+
+<style>
+.bar{padding:14px max(5vw,16px) 4px;display:flex;flex-direction:column;gap:6px;max-width:1240px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chip{flex:none;height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--panel);cursor:pointer;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lbl{font-size:13px;color:var(--sub);font-weight:700}
+.count{padding:6px max(5vw,16px);font-size:14px;color:var(--sub)}
+body.searching .bar{display:none}
+body.searching .lid{padding-block:14px 16px}
+body.searching .lid h1,body.searching .lid p{display:none}
+</style>
+<section class="gband" id="gband"><span class="lbl">使い分けガイド（どれを使う？）</span><div class="gtiles" id="gtiles"></div></section>
+<div class="bar">
+  <span class="lbl">種類</span><div class="chips" id="cats"></div>
+  <span class="lbl">こんな作業のとき</span><div class="chips" id="tags"></div>
+  <span class="lbl">おすすめの置き場所</span><div class="chips" id="zones"></div>
+  <div id="haveWrap" hidden><span class="lbl">部室に</span><div class="chips" id="haves"></div></div>
+</div>
+<style>
+.gband{padding:14px max(5vw,16px) 0;max-width:1240px}
+.gtiles{display:flex;gap:10px;overflow-x:auto;padding:6px 0 6px;scrollbar-width:none}
+.gt{flex:none;width:168px;min-height:92px;text-align:left;border:1.5px solid var(--ink);border-radius:12px;background:var(--panel);padding:10px 12px;cursor:pointer;display:flex;flex-direction:column;gap:4px;box-shadow:3px 3px 0 var(--red)}
+.gt b{font-size:15px;line-height:1.35}.gt span{font-size:12px;color:var(--sub);line-height:1.4}
+body.searching .gband{display:none}
+.sheet .flow{list-style:none;margin:10px 0 0;padding:0}
+.flow>li{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:8px}
+.flow .q{font-weight:700;font-size:16px}
+.flow .q::before{content:"▶ ";color:var(--red);font-size:12px}
+.tl{display:flex;flex-wrap:wrap;gap:8px}
+.tb{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:4px 10px 4px 4px;cursor:pointer;min-height:44px;font-size:14px;font-weight:700;text-align:left}
+.tb .pic{width:48px;height:48px;border-radius:7px}
+.tb.ng{opacity:.75;border-style:dashed}.tb.ng::after{content:"使わない";font-size:11px;color:var(--redd);margin-left:4px}
+.note{font-size:14px;color:var(--tagink);background:var(--tag);border-radius:8px;padding:6px 10px}
+.opt{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px}
+.opt .pic{width:72px;height:72px}
+.opt h4{margin:0 0 4px;font-size:17px}
+.opt ul{margin:4px 0 0;padding:0;list-style:none;font-size:15px}
+.opt li{position:relative;padding-left:1.4em;margin:2px 0}
+.opt li::before{position:absolute;left:0;top:0;font-weight:700}
+.opt li.pro::before{content:"○";color:var(--ok)}.opt li.con::before{content:"×";color:var(--redd)}
+.opt .use{font-size:14px;color:var(--sub);margin-top:6px}
+.dg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.dg figure{margin:0;background:var(--well);border-radius:12px;padding:10px;text-align:center}
+.dg svg{width:100%;max-width:200px;height:auto}
+.dg figcaption{font-size:14px;font-weight:700}
+.dg figcaption span{display:block;font-weight:400;color:var(--sub);font-size:13px}
+.sum{font-size:16px;font-weight:700;border-left:4px solid var(--red);padding:4px 0 4px 10px;margin:12px 0 4px}
+</style>
+
+<div class="count" id="count" aria-live="polite">工具リストを読み込み中…</div>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;padding:4px max(5vw,16px) 28px;max-width:1240px}
+.card{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.card:hover{border-color:var(--sub)}
+.open{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:start;text-align:left;background:none;border:0;padding:12px 14px;cursor:pointer;flex:1}
+.pic{width:96px;height:96px;border-radius:8px;background:var(--well);display:grid;place-items:center;overflow:hidden;position:relative}
+.aib{position:absolute;left:4px;top:4px;background:rgba(21,24,27,.82);color:#fff;font-size:11px;font-weight:700;padding:0 5px;border-radius:4px;line-height:1.6}
+.pic:has(img){background:#fff}
+.pic img{width:100%;height:100%;object-fit:contain}.pic svg{width:92%;height:92%}
+.tx{display:flex;flex-direction:column;gap:5px}
+.tape{align-self:flex-start;background:#15181b;color:#fff;font-weight:700;font-size:16px;line-height:1.3;padding:3px 9px;border-radius:4px}
+:root[data-theme=dark] .tape{background:#eef0f2;color:#15181b}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tape{background:#eef0f2;color:#15181b}}
+.al{font-size:13px;color:var(--sub)}
+.mine{font-size:12px;color:var(--redd);font-weight:700}
+.have{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-top:1px solid var(--line);font-size:14px;cursor:pointer;background:var(--well)}
+.have input{width:20px;height:20px;accent-color:var(--ok)}
+.have.on{color:var(--ok);font-weight:700}
+.locs{margin-left:auto;font-weight:400;color:var(--sub);font-size:13px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%}
+.locs::before{content:"置き場所："}
+.empty{grid-column:1/-1;color:var(--sub);padding:20px 0}
+.foot{padding:0 max(5vw,16px) 32px;font-size:13px;color:var(--sub);max-width:1240px}
+svg .f{fill:var(--steel);stroke:var(--ink);stroke-width:1.5}
+svg .h{fill:var(--well);stroke:var(--ink);stroke-width:1.5}
+svg .s{fill:none;stroke:var(--steel2);stroke-width:8;stroke-linecap:round;stroke-linejoin:round}
+svg .t{fill:none;stroke:var(--ink);stroke-width:1.5}
+svg .r{fill:var(--red);stroke:var(--ink);stroke-width:1.5}
+svg .n{fill:none;stroke:var(--red);stroke-width:2.5;stroke-linecap:round}
+.zn{align-self:flex-start;font-size:12px;font-weight:700;border-radius:4px;padding:1px 7px;background:var(--zb);color:var(--zi);border:1px solid var(--zi)}
+.zbox{border:2px solid var(--zi);background:var(--zb);border-radius:12px;padding:12px 14px;margin-top:6px}
+.zbox b{display:block;font-size:18px;color:var(--zi)}
+.zbox dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;margin:8px 0 0;font-size:15px}
+.zbox dt{color:var(--sub);font-weight:700}.zbox dd{margin:0}
+.zbox p{margin-top:8px;font-size:15px}
+.zsec{border-top:1px solid var(--line);padding:14px 0}
+.zsec h4{margin:0 0 4px;font-size:17px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.zsec .meta{margin:0 0 8px}
+.prin{margin:8px 0 0;padding-left:1.4em}
+.prin li{margin:2px 0}
+</style>
+<main class="grid" id="grid"></main>
+<p class="foot"><button class="btn g" id="pBtn" style="margin-bottom:10px">AI画像プロンプト一覧（ID付き）</button> <button class="btn g" id="keyBtn" style="margin-bottom:10px" hidden>合言葉を入れ直す</button><br><span id="dbmsg"></span><br><span id="footNote">絵は工具の種類をあらわすイメージ図です。実物の写真やAI生成画像は詳細画面から登録でき、AI生成画像には「AI」の印が付きます。締め付けトルクやサイズは車種で違うので、数値は必ず整備書・取扱説明書で確認してください。</span></p>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.ov.on{display:flex}
+.sheet{background:var(--panel);width:min(680px,100%);max-height:90vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px 20px 28px}
+@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:16px}}
+.sheet h2{font:400 clamp(24px,5vw,32px)/1.15 "Dela Gothic One",sans-serif;margin:4px 0 10px}
+.sheet h3{font-size:15px;margin:18px 0 6px;color:var(--redd)}
+.sheet ol{margin:0;padding-left:1.4em}.sheet p{margin:0}
+.big:has(img){background:#fff}
+.big{height:min(320px,70vw);border-radius:12px;background:var(--well);display:grid;place-items:center;overflow:hidden;position:relative}
+.big img{position:absolute;inset:8px 8px 26px;width:calc(100% - 16px);height:calc(100% - 34px);object-fit:contain}.big svg{width:min(320px,80%);height:80%}
+.big small{position:absolute;right:10px;bottom:6px;font-size:12px;color:var(--sub)}
+.warn{background:var(--tag);color:var(--tagink);border-radius:8px;padding:10px 12px;font-size:15px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:15px}
+.pill.club{border-color:var(--redd);color:var(--redd);display:inline-flex;align-items:center;gap:2px}
+.pill.club button{border:0;background:none;color:inherit;cursor:pointer;min-width:28px;min-height:28px;font-size:16px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.row input[type=text],.row input:not([type]){flex:1 1 180px}
+.fld{display:block;margin:12px 0}
+.fld>span{display:block;font-size:14px;font-weight:700;margin-bottom:4px}
+.fld input,.fld select,.fld textarea,.row input:not([type=checkbox]):not([type=file]){width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 10px;font-size:16px}
+.fld textarea{min-height:96px}
+.checks{display:flex;flex-wrap:wrap;gap:6px 14px}.checks label{display:flex;align-items:center;gap:6px;min-height:36px}
+.btn.p{background:var(--red);color:#fff}.btn.g{background:var(--bg);border:1.5px solid var(--line)}
+label.btn{display:inline-flex;align-items:center}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.meta{font-size:14px;color:var(--sub)}
+.x{width:44px;height:44px;flex:none;border-radius:50%;border:0;background:var(--bg);font-size:22px;cursor:pointer}
+.msg{font-size:14px;color:var(--redd);min-height:1.4em;margin-top:8px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="shTitle"><div class="sheet" id="sheet"></div></div>
+
+<script type="application/json" id="toolsData">[
+{"id": "b01", "n": "ラチェットハンドル", "a": ["ラチェット", "ラチェハン", "ハンドル"], "c": "回す", "g": ["足回り", "オイル交換", "ブレーキ", "エンジン分解"], "i": "ratchet", "s": "ソケットを付けてボルト・ナットを回す、いちばん出番の多い工具。狭い場所でも小さい振り幅で回せる。", "h": ["差込角（1/4・3/8・1/2インチ）が合うソケットを付ける", "根元の切替レバーで「締め」「緩め」の向きを選ぶ", "往復させて回す。戻すときは空転する"], "t": "固着したボルトの最初の一発に使うと内部のギアを傷めます。固いときはスピンナハンドルで緩めてから。", "en": "ratchet handle", "p": "img/b01.webp"},
+{"id": "b02", "n": "ソケット", "a": ["コマ", "ショートソケット", "ソケットのコマ"], "c": "回す", "g": ["足回り", "オイル交換", "ブレーキ", "エンジン分解"], "i": "socket", "s": "ラチェットやトルクレンチの先に付けて、ボルトの頭にかぶせる部品。", "h": ["ボルト頭の大きさ（二面幅・mm）を確認する", "同じサイズのソケットを奥までしっかりかぶせる", "ハンドルの差込角と合うものを選ぶ"], "t": "車はほぼミリ規格。よく使うのは10・12・14・17mm。6角（6ポイント）のほうが12角より舐めにくい。", "en": "hex socket (6-point)", "p": "img/b02.webp"},
+{"id": "b03", "n": "ディープソケット", "a": ["ディープ", "ロングソケット"], "c": "回す", "g": ["タイヤ交換", "足回り"], "i": "socket", "s": "普通のソケットが底つきする、ボルトが長く突き出たナットを回すときに使う深いソケット。", "h": ["ナットにかぶせて、ボルトの先が中に逃げることを確認", "あとは普通のソケットと同じ"], "t": "ホイールナット用には薄口タイプを使うとホイールを傷つけにくい。", "en": "deep socket", "p": "img/b03.webp"},
+{"id": "b04", "n": "エクステンションバー", "a": ["エクステ", "延長バー", "エクステンション"], "c": "回す", "g": ["足回り", "オイル交換", "エンジン分解"], "i": "rod", "s": "ハンドルとソケットの間に入れて、奥まった場所のボルトに届かせる延長棒。", "h": ["ハンドル→エクステ→ソケットの順につなぐ", "まっすぐ当てて回す"], "t": "長いほどたわんで力が逃げ、斜めにかかると舐めやすい。必要最小限の長さで。", "en": "socket extension bar", "p": "img/b04.webp"},
+{"id": "b05", "n": "ユニバーサルジョイント", "a": ["ユニバ", "ユニジョイ", "首振り"], "c": "回す", "g": ["足回り", "エンジン分解"], "i": "socket", "s": "角度をつけてソケットを回せる首振りの継手。真っすぐ当てられない場所のボルト用。", "h": ["ソケットとエクステの間に入れる", "なるべく角度を小さくして回す"], "t": "角度をつけすぎると外れたり舐めたりしやすい。強い力をかけるときは使わない。", "en": "universal joint for sockets", "p": "img/b05.webp"},
+{"id": "b06", "n": "スピンナハンドル", "a": ["ブレーカーバー", "スピンナー", "ロングハンドル", "スピンハン"], "c": "回す", "g": ["タイヤ交換", "固着ボルト", "足回り"], "i": "ratchet", "s": "長い柄と首振りヘッドで大きな力をかけられるハンドル。固いボルトの「最初の一発」担当。", "h": ["ソケットを付けてボルトにまっすぐかける", "体重をかけてじわっと緩める", "緩んだらラチェットに持ち替える"], "t": "延長パイプで無理に伸ばすとボルトや工具が折れることがある。固着がひどければ浸透潤滑剤を先に。", "en": "breaker bar (flex handle)", "p": "img/b06.webp"},
+{"id": "b07", "n": "メガネレンチ", "a": ["メガネ", "オフセットレンチ", "オフセットメガネ"], "c": "回す", "g": ["足回り", "ブレーキ", "固着ボルト"], "i": "wrench", "s": "両端が輪っかになったレンチ。ソケットが入らない場所や、裏側の共回りを押さえるときに使う。", "h": ["ボルトの頭に輪を奥までかける", "手前に引く向きで力をかける"], "t": "6面をしっかりつかむので、スパナより舐めにくい。", "en": "offset box-end wrench", "p": "img/b07.webp"},
+{"id": "b08", "n": "スパナ", "a": ["オープンエンドレンチ", "両口スパナ"], "c": "回す", "g": ["足回り"], "i": "spanner", "s": "口が開いたレンチ。横から差し込めるので、配管の途中や狭い場所のナットに使う。", "h": ["口の奥までナットを入れる", "軽い力で回す・押さえる用途に使う"], "t": "強い力をかけると口が開いて舐めやすい。本締め・固い緩めはメガネかソケットで。", "en": "double open-end wrench", "p": "img/b08.webp"},
+{"id": "b09", "n": "コンビネーションレンチ", "a": ["コンビ", "コンビレンチ"], "c": "回す", "g": ["足回り", "エンジン分解"], "i": "spanner", "s": "片側メガネ、片側スパナのレンチ。1本で両方の使い方ができる。", "h": ["早回しはスパナ側、締め・緩めの最初と最後はメガネ側"], "t": "両端は同じサイズ。工具箱に最初にそろえやすい定番。", "en": "combination wrench", "p": "img/b09.webp"},
+{"id": "b10", "n": "ラチェットメガネ", "a": ["ギアレンチ", "ラチェットレンチ"], "c": "回す", "g": ["足回り", "内装"], "i": "wrench", "s": "メガネ部分にラチェット機構が入ったレンチ。かけ直さずに回し続けられる。", "h": ["ボルトにかけて往復させる", "向きは本体を裏返すかレバーで切り替える"], "t": "固いボルトの緩めには不向き。早回し用。", "en": "ratcheting box-end wrench", "p": "img/b10.webp"},
+{"id": "b11", "n": "フレアナットレンチ", "a": ["フレアナット", "フレアレンチ"], "c": "ブレーキ専用", "g": ["ブレーキ", "ミッション・クラッチ"], "i": "spanner", "s": "ブレーキ配管・クラッチ配管のナット専用レンチ。切り欠きから配管を通して、ナットを広く包んで回す。", "h": ["配管を切り欠きに通してナットにかける", "奥までかけて、じわっと力をかける"], "t": "ブレーキ配管のナットは柔らかく、普通のスパナだとすぐ舐めて配管交換になります。必ずこれで。", "en": "flare nut wrench (line wrench)", "p": "img/b11.webp"},
+{"id": "b12", "n": "トルクレンチ", "a": ["トルレン", "トルクレン"], "c": "回す", "g": ["タイヤ交換", "オイル交換", "足回り", "エンジン分解", "ブレーキ", "走行会"], "i": "torque", "s": "決められた力（規定トルク）でボルトを締めるためのレンチ。本締め専用。", "h": ["整備書で規定トルクを調べ、目盛りを合わせる", "グリップを持ってゆっくり引き、「カチッ」と鳴ったら止める", "使い終わったら目盛りを最低値に戻して保管"], "t": "緩める作業には使わない（精度が狂う）。落としたら校正を検討。数値は車種ごとに必ず確認。", "en": "click-type torque wrench", "p": "img/b12.webp"},
+{"id": "b13", "n": "インパクトレンチ", "a": ["インパクト", "電動インパクト", "エアインパクト"], "c": "回す", "g": ["タイヤ交換", "固着ボルト"], "i": "gun", "s": "打撃で一気にボルトを回す電動・エア工具。タイヤ交換の時短や固いボルトの緩めに。", "h": ["インパクト用ソケットを付ける", "正転・逆転を確認してから当てる", "締めは仮締めまでにする"], "t": "本締めはトルクレンチで。インパクトで締め込むと締めすぎ・ボルト損傷の原因に。インパクトドライバーとは別物。", "en": "cordless impact wrench", "p": "img/b13.webp"},
+{"id": "b14", "n": "クロスレンチ", "a": ["十字レンチ", "クロス"], "c": "回す", "g": ["タイヤ交換", "走行会"], "i": "cross", "s": "ホイールナットを回す十字形のレンチ。4つの先端がそれぞれ違うサイズ。", "h": ["ナットに合うサイズの口を選ぶ", "緩めはタイヤが接地した状態で", "締めは対角線の順に少しずつ"], "t": "ホイールナットは主に19mmか21mm（車種による）。最後はトルクレンチで本締め。", "en": "4-way cross lug wrench", "p": "img/b14.webp"},
+{"id": "b15", "n": "六角レンチ", "a": ["ヘキサゴンレンチ", "アーレンキー", "Lレンチ", "六角棒"], "c": "回す", "g": ["内装", "エンジン分解"], "i": "hex", "s": "頭に六角の穴があるボルト（キャップボルト）を回すL字の棒。", "h": ["穴のサイズに合うものを奥まで差す", "長い側を持つと力がかかる"], "t": "先が丸いボールポイント側は斜めに入れられるが、強い締め・緩めには使わない。", "en": "L-shaped hex key (Allen key)", "p": "img/b15.webp"},
+{"id": "b16", "n": "トルクスドライバー", "a": ["トルクス", "ヘクスローブ", "星型"], "c": "ドライバー", "g": ["内装", "ブレーキ"], "i": "driver", "s": "星形の穴のネジ用。内装やライト周り、車種によってはブレーキ周りにも使われている。", "h": ["T20・T25などサイズを合わせる", "奥まで差して押しながら回す"], "t": "六角レンチで代用すると舐めます。サイズ違いも厳禁。", "en": "Torx screwdriver", "p": "img/b16.webp"},
+{"id": "b17", "n": "プラスドライバー", "a": ["プラドラ", "＋ドライバー", "プラス"], "c": "ドライバー", "g": ["内装", "電装"], "i": "driver", "s": "十字の溝のネジを回す定番ドライバー。", "h": ["溝に合うサイズ（#1・#2が多い）を選ぶ", "押す力7：回す力3のイメージで回す"], "t": "サイズが合わないとすぐ舐める。迷ったら大きいほうから試す。", "en": "Phillips screwdriver", "p": "img/b17.webp"},
+{"id": "b18", "n": "マイナスドライバー", "a": ["マイドラ", "－ドライバー", "マイナス"], "c": "ドライバー", "g": ["内装", "電装"], "i": "driver", "s": "一文字の溝のネジを回すドライバー。", "h": ["溝の幅いっぱいのサイズを選ぶ", "まっすぐ押し当てて回す"], "t": "こじる・叩く用途に使うと先が欠けます。こじるなら内張りはがし、叩くなら貫通ドライバー。", "en": "flathead screwdriver", "p": "img/b18.webp"},
+{"id": "b19", "n": "貫通ドライバー", "a": ["貫通", "叩けるドライバー"], "c": "ドライバー", "g": ["固着ボルト"], "i": "driver", "s": "柄の後ろまで軸が通っていて、ハンマーで叩けるドライバー。固着したネジにショックを与えて緩める。", "h": ["ネジにしっかり当てる", "後ろをハンマーで叩いてから回す"], "t": "普通のドライバーは叩くと柄が割れます。", "en": "through-tang screwdriver (striking screwdriver)", "p": "img/b19.webp"},
+{"id": "b20", "n": "プラスチックハンマー", "a": ["プラハン", "ゴムハン", "樹脂ハンマー"], "c": "叩く・こじる", "g": ["タイヤ交換", "足回り", "固着ボルト", "エンジン分解", "ミッション・クラッチ"], "i": "hammer", "s": "部品を傷めにくいハンマー。固着したホイールやケース類を叩いて外すときに。", "h": ["叩く場所を決めて軽めから", "外れないときは場所を変えて少しずつ"], "t": "ネジ山やボルトの先端を直接叩かない。鉄ハンマーとの使い分けを。", "en": "plastic-faced mallet", "p": "img/b20.webp"},
+{"id": "b21", "n": "内張りはがし", "a": ["リムーバー", "クリップ外し", "内張り"], "c": "叩く・こじる", "g": ["内装", "電装"], "i": "scraper", "s": "内装パネルやクリップを傷つけずに外すための樹脂のヘラ。", "h": ["パネルのすき間に差し込む", "クリップの近くでてこにして外す"], "t": "マイナスドライバーで代用すると傷・割れの原因に。", "en": "plastic trim removal tool", "p": "img/b21.webp"},
+{"id": "b22", "n": "ラジオペンチ", "a": ["ラジペン", "ロングノーズ"], "c": "つかむ・切る", "g": ["電装", "内装", "エンジン分解"], "i": "pliers", "s": "先が細いペンチ。細かい部品やピン、配線をつまむのに使う。", "h": ["先端で軽くつまむ", "根元の刃で細い線も切れる"], "t": "ボルト・ナットを回すのには使わない。", "en": "needle-nose pliers", "p": "img/b22.webp"},
+{"id": "b23", "n": "ニッパー", "a": ["ニッパ"], "c": "つかむ・切る", "g": ["電装", "内装"], "i": "cutter", "s": "結束バンドや配線を切る工具。", "h": ["切る物を刃の奥に入れて切る"], "t": "硬い針金や鉄線は刃こぼれします。", "en": "diagonal cutting pliers", "p": "img/b23.webp"},
+{"id": "b24", "n": "ウォーターポンププライヤー", "a": ["ウォポン", "ポンププライヤー"], "c": "つかむ・切る", "g": ["冷却系", "足回り"], "i": "pliers", "s": "口の開きを大きく調整できるプライヤー。ホースバンドを挟む、太いものをつかむ時に。", "h": ["支点の位置を変えて口の開きを合わせる", "しっかり握ってつかむ"], "t": "ボルト・ナットを回すとカドが潰れます。", "en": "tongue-and-groove pliers (water pump pliers)", "p": "img/b24.webp"},
+{"id": "b25", "n": "バイスグリップ", "a": ["バイスプライヤー", "ロッキングプライヤー", "バイス"], "c": "つかむ・切る", "g": ["固着ボルト"], "i": "pliers", "s": "つかんだまま固定（ロック）できるプライヤー。舐めたボルトの救出や仮固定に。", "h": ["後ろのネジで開きを調整", "握り込んでロック、レバーで解除"], "t": "最後の手段的な使い方。部品に傷が残ります。", "en": "locking pliers", "p": "img/b25.webp"},
+{"id": "b26", "n": "ホースクランププライヤー", "a": ["ホースバンドプライヤー", "クランププライヤー"], "c": "つかむ・切る", "g": ["冷却系"], "i": "pliers", "s": "冷却水ホースなどのバネ式ホースバンドを広げて外す専用工具。", "h": ["バンドのツマミを挟む", "広げた状態でずらして外す"], "t": "エンジンが熱いうちは触らない。冷却水は冷えてから。", "en": "hose clamp pliers", "p": "img/b26.webp"},
+{"id": "b27", "n": "フロアジャッキ", "a": ["ガレージジャッキ", "ジャッキ", "油圧ジャッキ"], "c": "持ち上げる", "g": ["タイヤ交換", "ジャッキアップ", "足回り", "走行会"], "i": "jack", "s": "車体を持ち上げる油圧ジャッキ。タイヤ交換や足回り作業で使う。", "h": ["平らで硬い地面で、輪止めをする", "車種指定のジャッキアップポイントに皿を当てる", "レバーを動かして上げる", "下げるときはバルブを少しずつ緩める"], "t": "ジャッキだけで支えた車の下には絶対に入らない。下にもぐるなら必ずウマをかける。", "en": "low-profile floor jack", "p": "img/b27.webp"},
+{"id": "b28", "n": "リジッドラック", "a": ["ウマ", "馬", "ジャッキスタンド"], "c": "持ち上げる", "g": ["ジャッキアップ", "足回り", "オイル交換", "ブレーキ", "ミッション・クラッチ"], "i": "stand", "s": "ジャッキで上げた車体を支える台。車の下で作業するときは必須。", "h": ["ジャッキで上げる", "指定のポイントにウマをかけ、高さのピンを確実に入れる", "ジャッキをゆっくり下げてウマに載せる", "車体を軽く揺すって安定を確認"], "t": "砂利や柔らかい地面では使わない。左右の高さをそろえる。", "en": "jack stand", "p": "img/b28.webp"},
+{"id": "b29", "n": "輪止め", "a": ["タイヤストッパー", "車止め"], "c": "持ち上げる", "g": ["ジャッキアップ", "タイヤ交換"], "i": "chock", "s": "ジャッキアップ中に車が動かないようにタイヤに当てるストッパー。", "h": ["上げる側と対角のタイヤの前後に置く"], "t": "サイドブレーキだけに頼らない。FFの前を上げるときは後輪に。", "en": "wheel chock", "p": "img/b29.webp"},
+{"id": "b30", "n": "エアゲージ", "a": ["エアゲ", "タイヤゲージ", "空気圧計"], "c": "測る", "g": ["タイヤ交換", "走行会"], "i": "gauge", "s": "タイヤの空気圧を測る計器。走行前後のチェックに。トリガーで空気を入れられる充填タイプもある。", "h": ["バルブキャップを外す", "まっすぐ押し当てて値を読む", "減圧ボタンで調整"], "t": "走行直後は熱で上がる（温間）。冷間・温間を区別して記録すると比較しやすい。", "en": "dial tire pressure gauge", "p": "img/b30.webp"},
+{"id": "b31", "n": "マルチテスター", "a": ["テスター", "デジタルテスター", "サーキットテスター"], "c": "電装", "g": ["電装"], "i": "meter", "s": "電圧・抵抗・導通を測る計器。バッテリー点検や配線トラブルの調査に。", "h": ["測りたい項目（DC電圧など）にダイヤルを合わせる", "赤をプラス、黒をマイナスに当てる"], "t": "電流測定モードのまま電圧を測るとヒューズが飛びます。", "en": "digital multimeter", "p": "img/b31.webp"},
+{"id": "b32", "n": "パーツクリーナー", "a": ["パークリ", "ブレーキクリーナー", "ブレクリ"], "c": "ケミカル・消耗品", "g": ["ブレーキ", "オイル交換", "足回り", "エンジン分解", "ミッション・クラッチ"], "i": "spray", "s": "油汚れを落として素早く乾く洗浄スプレー。ブレーキ周りや分解した部品の掃除に。", "h": ["汚れに吹き付ける", "ウエスで拭き取る"], "t": "ゴム・樹脂・塗装を傷めることがある。火気厳禁、換気して使う。", "en": "brake/parts cleaner spray can", "p": "img/b32.webp"},
+{"id": "b33", "n": "浸透潤滑剤", "a": ["CRC", "5-56", "ラスペネ", "潤滑スプレー"], "c": "ケミカル・消耗品", "g": ["固着ボルト"], "i": "spray", "s": "錆びたり固着したボルトに染み込ませて緩みやすくするスプレー。", "h": ["ネジ山の境目に吹き付ける", "少し時間を置いてから緩める"], "t": "ブレーキのローター・パッドには絶対にかけない。", "en": "penetrating oil spray can", "p": "img/b33.webp"},
+{"id": "b34", "n": "オイルフィルターレンチ", "a": ["フィルターレンチ", "カップレンチ", "エレメントレンチ"], "c": "回す", "g": ["オイル交換"], "i": "band", "s": "オイルフィルター（エレメント）を外すための専用レンチ。フィルターにかぶせるカップ型と、ベルトで締め付けるバンド型がある。", "h": ["カップ型はフィルターに合うサイズ・面数を選んでラチェットに付ける", "バンド型はベルトをフィルターに巻いてハンドルで締め付ける", "緩める方向に回す"], "t": "取り付けは基本手締め＋規定の回転角。締めすぎ注意。", "en": "cap-type oil filter wrench", "p": "img/b34.webp"},
+{"id": "b35", "n": "マグネットトレイ", "a": ["マグトレ", "磁石トレイ"], "c": "その他", "g": ["足回り", "タイヤ交換", "エンジン分解", "ミッション・クラッチ"], "i": "tray", "s": "外したボルトやナットをくっつけておく磁石付きの皿。", "h": ["外したボルトはすぐトレイへ"], "t": "場所ごとにトレイを分けると組み戻しで迷わない。", "en": "magnetic parts tray", "p": "img/b35.webp"},
+{"id": "b36", "n": "ピックアップツール", "a": ["マグネットピックアップ", "磁石棒"], "c": "その他", "g": ["足回り", "エンジン分解"], "i": "rod", "s": "伸び縮みする棒の先に磁石が付いた道具。落としたボルトを拾う。", "h": ["棒を伸ばして先端を近づける"], "t": "アルミ・ステンレスの部品はくっつかない。", "en": "telescoping magnetic pickup tool", "p": "img/b36.webp"},
+{"id": "b37", "n": "寝板", "a": ["クリーパー", "寝そべり台"], "c": "その他", "g": ["ジャッキアップ", "オイル交換", "ミッション・クラッチ"], "i": "kit", "s": "車の下にもぐるときに寝そべるキャスター付きの板。", "h": ["ウマで安全を確保してから使う"], "t": "ジャッキだけで上げた車の下には入らない。", "en": "mechanic's creeper", "p": "img/b37.webp"},
+{"id": "b38", "n": "ワンマンブリーダー", "a": ["ブリーダー", "エア抜きボトル", "エア抜きポンプ"], "c": "ブレーキ専用", "g": ["ブレーキ", "ミッション・クラッチ", "走行会"], "i": "bottle", "s": "ブレーキフルードのエア抜きを1人でやるためのボトルとホース。逆流防止弁付きが楽。", "h": ["キャリパーのブリーダーにホースをつなぐ", "ブリーダーを緩めてペダルを踏む", "気泡が出なくなったら締める"], "t": "リザーバーを空にしない。フルードは塗装を傷めるのですぐ拭く。", "en": "one-man brake bleeder bottle with hose", "p": "img/b38.webp"},
+{"id": "e01", "n": "バルブスプリングコンプレッサー", "a": ["バルブコンプレッサー", "バネ縮め", "バルブコッター外し"], "c": "抜く・はめる", "g": ["エンジン分解"], "i": "clamp", "s": "シリンダーヘッドのバルブを外すとき、バルブスプリングを縮めてコッターを抜き差しする工具。", "h": ["ヘッドを作業台に安定させる", "アダプターをリテーナーに当ててスプリングを縮める", "コッターをマグネットやピンセットで取る", "ゆっくり戻して外す"], "t": "コッターは小さく飛びやすい。保護メガネをして周りを片付けてから。", "en": "valve spring compressor", "p": "img/e01.webp"},
+{"id": "e02", "n": "バルブラッパー", "a": ["タコ棒", "すり合わせ棒"], "c": "その他", "g": ["エンジン分解"], "i": "rod", "s": "バルブとバルブシートの当たりを出す「すり合わせ」で、バルブを吸盤でつかんで回す棒。", "h": ["バルブフェースにコンパウンドを薄く塗る", "吸盤でバルブをつかみ、手のひらで棒を往復させて回す", "当たり面が均一なグレーの帯になればOK"], "t": "作業後はコンパウンドを完全に洗い流す。残るとエンジン内部を削ります。", "en": "valve lapping tool (suction cup stick)", "p": "img/e02.webp"},
+{"id": "e03", "n": "バルブすり合わせコンパウンド", "a": ["コンパウンド", "ラッピングコンパウンド"], "c": "ケミカル・消耗品", "g": ["エンジン分解"], "i": "bottle", "s": "バルブのすり合わせに使う研磨剤。粗目→細目の順に使う。", "h": ["粗目で当たりを出し、細目で仕上げる"], "t": "研磨剤なので、ほかの部品に付けない・残さない。", "en": "valve grinding compound tins", "p": "img/e03.webp"},
+{"id": "e04", "n": "ピストンリングコンプレッサー", "a": ["リングコンプレッサー", "リングコンプ", "ピストン入れ"], "c": "抜く・はめる", "g": ["エンジン分解"], "i": "band", "s": "ピストンをシリンダーに入れるとき、リングを縮めてまとめる帯状の工具。", "h": ["リングとシリンダーにオイルを塗る", "バンドでリングを縮めて締める", "ハンマーの柄で軽く叩いてピストンを押し込む"], "t": "引っかかったら無理に叩かない。リングが割れます。", "en": "piston ring compressor (band type)", "p": "img/e04.webp"},
+{"id": "e05", "n": "ピストンリングエキスパンダー", "a": ["リングプライヤー", "ピストンリングプライヤー"], "c": "つかむ・切る", "g": ["エンジン分解"], "i": "pliers", "s": "ピストンリングを均等に広げて、ピストンから外したり付けたりするプライヤー。", "h": ["リングの合口に爪をかける", "必要最小限だけ広げて抜き差しする"], "t": "広げすぎると折れる・変形する。リングの上下（マーク）を確認して組む。", "en": "piston ring expander pliers", "p": "img/e05.webp"},
+{"id": "e06", "n": "ピストンリング溝クリーナー", "a": ["リング溝クリーナー", "溝掃除"], "c": "その他", "g": ["エンジン分解"], "i": "scraper", "s": "ピストンのリング溝にたまったカーボンを掻き出す工具。", "h": ["溝の幅に合う刃を選ぶ", "ピストンに沿って回しながらカーボンを落とす"], "t": "溝の側面を削らない。折れた古いリングで代用する方法もある。", "en": "piston ring groove cleaner", "p": "img/e06.webp"},
+{"id": "e07", "n": "ガスケットスクレーパー", "a": ["スクレーパー", "ヘラ"], "c": "叩く・こじる", "g": ["エンジン分解", "ミッション・クラッチ", "冷却系"], "i": "scraper", "s": "ヘッドやケースの合わせ面に残った古いガスケット・液体ガスケットを剥がすヘラ。", "h": ["刃を寝かせて当てる", "少しずつ押して削ぎ落とす"], "t": "アルミの合わせ面は傷つきやすい。傷は漏れの原因。樹脂製スクレーパーも用意すると安心。", "en": "gasket scraper", "p": "img/e07.webp"},
+{"id": "e08", "n": "ストレートエッジ", "a": ["直定規", "定規"], "c": "測る", "g": ["エンジン分解"], "i": "rule", "s": "シリンダーヘッドやブロックの面の歪みを、シックネスゲージと組み合わせて測る精密な定規。", "h": ["面をきれいにしてから当てる", "縦・横・対角でエッジと面のすき間にシックネスゲージを差す"], "t": "限度値は整備書で確認。落とすと精度が狂う。", "en": "precision straight edge", "p": "img/e08.webp"},
+{"id": "e09", "n": "シックネスゲージ", "a": ["すきまゲージ", "フィラーゲージ", "シクネス"], "c": "測る", "g": ["エンジン分解", "ミッション・クラッチ"], "i": "feeler", "s": "薄い金属板の厚みで、すき間を測るゲージ。バルブクリアランス、ヘッドの歪み、リング合口などに。", "h": ["すき間に差し込み、軽く抵抗を感じる厚さを読む", "複数枚を重ねて測ることもできる"], "t": "押し込みすぎると値がずれる。使用後は油を薄く塗って錆止め。", "en": "feeler gauge set", "p": "img/e09.webp"},
+{"id": "e10", "n": "ノギス", "a": ["バーニヤ", "デジタルノギス"], "c": "測る", "g": ["エンジン分解", "ミッション・クラッチ", "ブレーキ", "足回り"], "i": "caliper", "s": "外径・内径・深さを0.05mm程度まで測れる計測工具。パッドやローターの厚み、ボルト径などに。", "h": ["ゼロ点を確認する", "測る物をジョウでまっすぐ挟む", "目盛り（デジタルなら表示）を読む"], "t": "ミクロン単位の測定にはマイクロメーターを使う。", "en": "vernier caliper", "p": "img/e10.webp"},
+{"id": "e11", "n": "外側マイクロメーター", "a": ["マイクロ", "マイクロメータ"], "c": "測る", "g": ["エンジン分解", "ミッション・クラッチ"], "i": "micrometer", "s": "0.01mm単位で外径を測る工具。クランクジャーナル、ピストン径、シムの厚みなどに。", "h": ["測定範囲（0-25mmなど）に合うものを選ぶ", "ラチェットストップで一定の力で挟む", "目盛りを読む"], "t": "シンブルを直接強く回すと値が狂う。必ずラチェットストップで。", "en": "outside micrometer", "p": "img/e11.webp"},
+{"id": "e12", "n": "シリンダーゲージ", "a": ["ボアゲージ", "内径ゲージ"], "c": "測る", "g": ["エンジン分解"], "i": "dial", "s": "シリンダーの内径・摩耗・テーパーを測るゲージ。マイクロメーターでゼロ合わせして使う。", "h": ["基準寸法をマイクロメーターでセットしゼロ合わせ", "シリンダー内で揺らして最小値を読む", "上・中・下、縦横で測って比較"], "t": "値の読み方に慣れが必要。測定は複数回取る。", "en": "cylinder bore gauge with dial indicator", "p": "img/e12.webp"},
+{"id": "e13", "n": "ダイヤルゲージ", "a": ["ダイヤル", "ダイヤルインジケーター"], "c": "測る", "g": ["エンジン分解", "ミッション・クラッチ", "ブレーキ", "足回り"], "i": "dial", "s": "針の振れで0.01mm単位の動きを測るゲージ。ローターの振れ、クランクのスラスト、ギアのバックラッシュなどに。", "h": ["マグネットスタンドで固定する", "測定子を対象に少し押し付けてゼロ合わせ", "対象を動かして針の振れを読む"], "t": "スタンドがしっかり固定されていないと値があてにならない。", "en": "dial indicator", "p": "img/e13.webp"},
+{"id": "e14", "n": "マグネットスタンド", "a": ["マグスタンド"], "c": "測る", "g": ["エンジン分解", "ブレーキ"], "i": "dial", "s": "ダイヤルゲージを鉄の面に固定するための磁石付きスタンド。", "h": ["鉄の面に置いてスイッチでON", "アームを調整してゲージを当てる"], "t": "アルミ部品にはくっつかないので、近くの鉄部品に固定する。", "en": "magnetic base for dial indicator", "p": "img/e14.webp"},
+{"id": "e15", "n": "プラスチゲージ", "a": ["プラスティゲージ"], "c": "測る", "g": ["エンジン分解"], "i": "feeler", "s": "潰れた幅でクランクやコンロッドのメタルクリアランスを測る、使い捨ての樹脂の糸。", "h": ["ジャーナルに軸方向に置く", "キャップを規定トルクで締め、回さずに外す", "潰れた幅をパッケージの目盛りと比べる"], "t": "測定中にクランクを回さない。測り終えたら残りカスを取る。", "en": "Plastigage strip", "p": "img/e15.webp"},
+{"id": "e16", "n": "コンプレッションゲージ", "a": ["コンプゲージ", "圧縮計"], "c": "測る", "g": ["エンジン分解", "走行会"], "i": "gauge", "s": "各気筒の圧縮圧力を測るゲージ。エンジンの健康診断や分解前の状態確認に。", "h": ["暖機後、プラグを全部外す", "プラグ穴にゲージを付ける", "アクセル全開でクランキングし、最大値を読む", "全気筒の値を比べる"], "t": "燃料ポンプ・点火を止めてから。基準値・限度値は整備書で確認。", "en": "compression tester gauge", "p": "img/e16.webp"},
+{"id": "e17", "n": "トルクアングルゲージ", "a": ["角度ゲージ", "角度締めゲージ"], "c": "測る", "g": ["エンジン分解", "足回り"], "i": "dial", "s": "「規定トルク＋○度」と角度で締めるボルト（ヘッドボルトなど）を正確に締めるためのゲージ。", "h": ["まず規定トルクで締める", "ゲージをハンドルとソケットの間に付けてゼロ合わせ", "指定角度まで回す"], "t": "角度締めのボルトは再使用不可の指定が多い。整備書を確認。", "en": "torque angle gauge", "p": "img/e17.webp"},
+{"id": "e18", "n": "プラグレンチ", "a": ["プラグソケット", "スパークプラグレンチ"], "c": "回す", "g": ["エンジン分解", "電装"], "i": "socket", "s": "スパークプラグを外す・付ける専用ソケット。中のゴムや磁石でプラグを保持できる。", "h": ["プラグのサイズ（14mm・16mmなど）を確認", "最初は手で回してネジ山を確実にかける", "規定トルク（または規定角度）で締める"], "t": "斜めに入れたままの締め込みはヘッドのネジ山を壊します。", "en": "spark plug socket", "p": "img/e18.webp"},
+{"id": "e19", "n": "プーリーホルダー", "a": ["ユニバーサルホルダー", "プーリー止め"], "c": "回す", "g": ["エンジン分解"], "i": "holder", "s": "クランクプーリーやカムプーリーが回らないように押さえて、ボルトを緩める・締める工具。", "h": ["プーリーの穴や外周にピンをかける", "ホルダーで押さえながらボルトを回す"], "t": "ピンがしっかりかかっているか確認。外れるとケガのもと。", "en": "pulley holder tool (spanner wrench with pins)", "p": "img/e19.webp"},
+{"id": "e20", "n": "フライホイールストッパー", "a": ["リングギアストッパー", "フライホイールホルダー"], "c": "回す", "g": ["エンジン分解", "ミッション・クラッチ"], "i": "holder", "s": "フライホイールのリングギアに噛ませてクランクが回らないようにする工具。フライホイールやクラッチのボルト脱着に。", "h": ["リングギアに爪を噛ませてブロックに固定", "ボルトを対角に少しずつ緩める"], "t": "車種専用品が多い。リングギアの歯を欠かないように。", "en": "flywheel locking tool", "p": "img/e20.webp"},
+{"id": "e21", "n": "ギアプーラー", "a": ["プーラー", "2本爪プーラー", "3本爪プーラー", "ツメプーラー"], "c": "抜く・はめる", "g": ["エンジン分解", "ミッション・クラッチ", "足回り"], "i": "puller", "s": "軸に圧入されたギア・プーリー・ベアリングを、爪をかけて引き抜く工具。", "h": ["爪を部品の裏にしっかりかける", "センターボルトを軸の中心に当てる", "ボルトを回して少しずつ引き抜く"], "t": "爪が外れると部品が飛ぶ。爪がかからない時はベアリングセパレーターを併用。", "en": "3-jaw gear puller", "p": "img/e21.webp"},
+{"id": "e22", "n": "ベアリングセパレーター", "a": ["セパレーター", "ベアリングプーラー"], "c": "抜く・はめる", "g": ["ミッション・クラッチ", "足回り"], "i": "puller", "s": "爪がかからない軸上のベアリングに、くさび形の刃を食い込ませて抜く工具。プーラーやプレスと組み合わせて使う。", "h": ["ベアリングの裏に刃を差し込み、ボルトで締める", "プーラーやプレスでセパレーターごと引く・押す"], "t": "ギアの歯に刃をかけない。抜いたベアリングは再使用しないのが基本。", "en": "bearing separator (splitter)", "p": "img/e22.webp"},
+{"id": "e23", "n": "スライディングハンマー", "a": ["スライドハンマー", "ハンマープーラー"], "c": "抜く・はめる", "g": ["足回り", "ミッション・クラッチ", "エンジン分解"], "i": "slide", "s": "重りを滑らせて衝撃で引き抜く工具。アタッチメントでハブ、オイルシール、ベアリングなどを抜ける。", "h": ["対象に合うアタッチメントを付ける", "重りを手前に勢いよく引いて衝撃を与える"], "t": "指を挟みやすい。重りの通り道に手を置かない。", "en": "slide hammer puller", "p": "img/e23.webp"},
+{"id": "e24", "n": "インナーベアリングプーラー", "a": ["パイロットベアリングプーラー", "内掛けプーラー"], "c": "抜く・はめる", "g": ["ミッション・クラッチ", "エンジン分解"], "i": "puller", "s": "穴の奥に圧入されたベアリング（パイロットベアリングなど）を、内側から爪を広げて抜く工具。", "h": ["ベアリング内径に合うコレットを選ぶ", "奥まで入れて広げ、固定する", "スライディングハンマーなどで引き抜く"], "t": "サイズが合わないと滑って抜けない。", "en": "internal (blind hole) bearing puller", "p": "img/e24.webp"},
+{"id": "e25", "n": "ベアリング・シールドライバー", "a": ["ベアリング打ち込み", "シールインストーラー", "圧入治具"], "c": "抜く・はめる", "g": ["ミッション・クラッチ", "エンジン分解", "足回り"], "i": "punch", "s": "ベアリングやオイルシールを、まっすぐ均等に打ち込むためのアタッチメントセット。", "h": ["部品の外径（圧入する側）に合うアタッチメントを選ぶ", "まっすぐ当ててハンマーで少しずつ叩く"], "t": "ベアリングは圧入する側の輪だけを押す。逆側を叩くと中の玉が傷みます。", "en": "bearing and seal driver set", "p": "img/e25.webp"},
+{"id": "e26", "n": "オイルシールプーラー", "a": ["シールリムーバー", "シール抜き"], "c": "叩く・こじる", "g": ["エンジン分解", "ミッション・クラッチ"], "i": "lever", "s": "古いオイルシールを引っかけてこじり出す工具。", "h": ["シールのリップ付近に先端を引っかける", "周囲を少しずつこじって抜く"], "t": "シールが付く穴やシャフトに傷をつけない。外したシールは再使用しない。", "en": "oil seal puller", "p": "img/e26.webp"},
+{"id": "e27", "n": "油圧プレス", "a": ["プレス", "門型プレス"], "c": "抜く・はめる", "g": ["ミッション・クラッチ", "足回り", "エンジン分解"], "i": "press", "s": "油圧で数トンの力をかけ、ベアリング・ブッシュ・ハブなどを圧入・圧抜きする機械。", "h": ["受け台と治具を部品に合わせて置く", "軸と押す向きを一直線にそろえる", "少しずつ加圧して様子を見る"], "t": "部品が割れて飛ぶことがある。保護メガネ必須、正面に顔を出さない。", "en": "hydraulic shop press (H-frame)", "p": "img/e27.webp"},
+{"id": "e28", "n": "スナップリングプライヤー", "a": ["スナップリング", "サークリッププライヤー", "穴用プライヤー", "軸用プライヤー"], "c": "つかむ・切る", "g": ["ミッション・クラッチ", "足回り", "ブレーキ"], "i": "pliers", "s": "軸や穴に付いた止め輪（スナップリング）を外す・付けるプライヤー。穴用と軸用がある。", "h": ["穴用は握ると先が閉じ、軸用は握ると先が開く", "リングの穴に先端を確実に差し込む", "必要最小限だけ縮める・広げる"], "t": "リングが飛びやすい。広げすぎると変形して再使用できない。", "en": "snap ring pliers (internal and external)", "p": "img/e28.webp"},
+{"id": "e29", "n": "ピンポンチ", "a": ["ポンチ", "平行ピンポンチ"], "c": "叩く・こじる", "g": ["ミッション・クラッチ", "足回り", "エンジン分解"], "i": "punch", "s": "ロールピンやノックピンを叩いて抜く、まっすぐな棒状のポンチ。", "h": ["ピンの径より少し細いものを選ぶ", "まっすぐ当ててハンマーで叩く"], "t": "太すぎると穴を広げ、細すぎるとピンが潰れる。", "en": "pin punch", "p": "img/e29.webp"},
+{"id": "e30", "n": "センターポンチ", "a": ["ポンチ", "オートポンチ"], "c": "叩く・こじる", "g": ["固着ボルト"], "i": "punch", "s": "穴あけ前に、ドリルが滑らないよう小さなくぼみを付けるポンチ。", "h": ["印を付けたい場所に先端を当てる", "ハンマーで軽く叩く"], "t": "折れたボルトの中心出し（エキストラクター使用前）にも使う。", "en": "center punch", "p": "img/e30.webp"},
+{"id": "e31", "n": "ハンマー（鉄）", "a": ["ハンマー", "片手ハンマー", "石頭ハンマー"], "c": "叩く・こじる", "g": ["固着ボルト", "足回り", "ミッション・クラッチ"], "i": "hammer", "s": "ポンチやタガネを叩く、固着部品に強い衝撃を与える鉄のハンマー。", "h": ["柄の端の方を持って振る", "叩く物をしっかり固定する"], "t": "部品を直接叩くと変形・傷の原因。直接ならプラハンか銅ハンマーで。", "en": "steel ball-peen hammer", "p": "img/e31.webp"},
+{"id": "e32", "n": "銅ハンマー", "a": ["カッパーハンマー", "銅ハン", "真鍮ハンマー"], "c": "叩く・こじる", "g": ["足回り", "ミッション・クラッチ", "固着ボルト"], "i": "hammer", "s": "鉄より柔らかい銅・真鍮の頭で、部品を傷めにくく、しかも重さのある打撃ができるハンマー。", "h": ["シャフトの端など直接叩きたい場所に使う"], "t": "使い続けると頭が潰れてくる。それが部品を守っている証拠。", "en": "copper/brass hammer", "p": "img/e32.webp"},
+{"id": "e33", "n": "タガネ", "a": ["チゼル"], "c": "叩く・こじる", "g": ["固着ボルト"], "i": "punch", "s": "ハンマーで叩いて金属を切る・割る工具。どうにもならない錆びたナットの最終手段など。", "h": ["刃を当てる角度を決める", "ハンマーで叩いて少しずつ切り込む"], "t": "破片が飛ぶので保護メガネ必須。", "en": "cold chisel", "p": "img/e33.webp"},
+{"id": "e34", "n": "プライバー", "a": ["バール", "こじりバール"], "c": "叩く・こじる", "g": ["足回り", "ミッション・クラッチ", "エンジン分解"], "i": "lever", "s": "てこの力で部品をこじって位置を合わせたり、外したりする棒。", "h": ["支点をしっかり取る", "少しずつ力をかける"], "t": "アルミの合わせ面の間に差し込んでこじると面が傷み、漏れの原因になります。", "en": "pry bar", "p": "img/e34.webp"},
+{"id": "e35", "n": "ボールジョイントセパレーター", "a": ["タイロッドエンドプーラー", "ボールジョイントプーラー", "ボールジョイントリムーバー"], "c": "抜く・はめる", "g": ["足回り"], "i": "puller", "s": "テーパーではまったタイロッドエンドやボールジョイントを外すプーラー。", "h": ["ナットを緩めて数山残す", "プーラーをかけてセンターボルトを締める", "「パキン」と抜けたらナットを外す"], "t": "ブーツを傷つけないように。くさび型（フォーク）タイプはブーツを破りやすい。", "en": "ball joint separator (tie rod end puller)", "p": "img/e35.webp"},
+{"id": "e36", "n": "スプリングコンプレッサー", "a": ["コイルスプリングコンプレッサー", "バネコン"], "c": "抜く・はめる", "g": ["足回り"], "i": "clamp", "s": "ストラットのコイルスプリングを縮めて、アッパーマウントやショックを分解・組み付けする工具。", "h": ["フックをスプリングの対角に2本かける", "左右を交互に少しずつ締めて縮める", "アッパーのナットを外す"], "t": "縮めたバネは大きな力を蓄えていて非常に危険。フックの掛かりを毎回確認し、正面に立たない。", "en": "coil spring compressor (strut, hook type)", "p": "img/e36.webp"},
+{"id": "e37", "n": "ハブプーラー", "a": ["ハブ抜き"], "c": "抜く・はめる", "g": ["足回り"], "i": "puller", "s": "圧入されたハブをナックルやシャフトから抜く工具。ハブベアリング交換時などに。", "h": ["ハブボルトにプーラーを固定", "センターボルトを締めて押し抜く"], "t": "車種によりプレス作業が必要。整備書の手順を確認。", "en": "hub puller", "p": "img/e37.webp"},
+{"id": "e38", "n": "クラッチアライメントツール", "a": ["センターツール", "クラッチ芯出し", "クラッチセンタリングツール"], "c": "その他", "g": ["ミッション・クラッチ"], "i": "rod", "s": "クラッチディスクをフライホイールの中心に合わせて組むための芯出し棒。", "h": ["ディスクの穴とパイロットベアリングに差し込む", "差したままカバーのボルトを対角に締める", "最後に抜く"], "t": "芯がずれるとミッションが入らない。ディスクの表裏（フライホイール側）も確認。", "en": "clutch alignment tool", "p": "img/e38.webp"},
+{"id": "e39", "n": "ミッションジャッキ", "a": ["トランスミッションジャッキ"], "c": "持ち上げる", "g": ["ミッション・クラッチ"], "i": "jack", "s": "重いミッションを載せて、角度を合わせながら下ろす・持ち上げる専用ジャッキ。", "h": ["ミッションを受け皿に載せてチェーンで固定", "角度を調整しながら上げ下げする"], "t": "ミッションは重く、落とすと大けが。必ず2人以上で。", "en": "transmission jack", "p": "img/e39.webp"},
+{"id": "e40", "n": "エンジンスタンド", "a": ["エンジン台", "オーバーホールスタンド"], "c": "持ち上げる", "g": ["エンジン分解"], "i": "estand", "s": "下ろしたエンジンを固定して、向きを回しながら分解・組立できるスタンド。", "h": ["アダプターでブロックのミッション側に固定", "重心を見ながらゆっくり回転させる"], "t": "耐荷重を確認。ボルトは十分な長さ・強度のものを使う。", "en": "engine stand", "p": "img/e40.webp"},
+{"id": "e41", "n": "エンジンクレーン", "a": ["エンジンホイスト", "クレーン"], "c": "持ち上げる", "g": ["エンジン分解", "ミッション・クラッチ"], "i": "crane", "s": "エンジンやミッションを車体から吊り上げて下ろす油圧クレーン。", "h": ["ハンガーやチェーンをエンジンの吊りフックにかける", "バランスを取りながら少しずつ吊り上げる"], "t": "吊った荷物の下に入らない。アームを伸ばすと耐荷重が下がる。", "en": "folding engine crane (hoist)", "p": "img/e41.webp"},
+{"id": "e42", "n": "タップ・ダイス", "a": ["タップダイス", "ネジ切り"], "c": "その他", "g": ["エンジン分解", "固着ボルト"], "i": "tap", "s": "メネジ（タップ）とオネジ（ダイス）のネジ山を作る・修正する工具。", "h": ["サイズとピッチ（M8×1.25など）を確認", "切削油を付けてまっすぐ当てる", "少し回したら少し戻して切りくずを切る"], "t": "タップは硬くて折れやすい。穴の中で折ると取り出すのが困難。", "en": "tap and die set", "p": "img/e42.webp"},
+{"id": "e43", "n": "ボルトエキストラクター", "a": ["逆タップ", "エキストラクター", "スクリューエキストラクター"], "c": "その他", "g": ["固着ボルト", "エンジン分解"], "i": "tap", "s": "折れたボルトに下穴をあけて、逆ネジを食い込ませて抜く工具。", "h": ["センターポンチで中心を出す", "指定サイズの下穴をあける", "エキストラクターを差し込み、緩め方向に回す"], "t": "エキストラクターを折ると硬くてドリルが効かず、もっと大変になります。無理なら専門店へ。", "en": "screw extractor set", "p": "img/e43.webp"},
+{"id": "e44", "n": "ネジ山修正キット", "a": ["ヘリサート", "リコイル", "ヘリコイル"], "c": "その他", "g": ["エンジン分解"], "i": "tap", "s": "潰れたメネジを専用タップで広げ、コイル状のインサートを入れてネジ山を再生するキット。", "h": ["専用ドリル・タップで下穴を作る", "インサートを専用工具でねじ込む", "タング（先端の爪）を折り取る"], "t": "プラグホールなど重要な部分は、作業に自信がなければ専門店へ。", "en": "thread repair insert kit (helical insert)", "p": "img/e44.webp"},
+{"id": "e45", "n": "ボルトツイスター", "a": ["ナットツイスター", "ナメたボルト外し"], "c": "回す", "g": ["固着ボルト"], "i": "socket", "s": "頭が舐めたボルト・ナットに、らせん状の刃が食い込んで回せる特殊ソケット。", "h": ["舐めた頭より少し小さいサイズを選ぶ", "ハンマーで叩き込んでから緩める"], "t": "一度使うとそのボルトは再使用不可。", "en": "bolt extractor socket (twist socket)", "p": "img/e45.webp"},
+{"id": "e46", "n": "E型トルクスソケット", "a": ["Eトルクス", "逆トルクス"], "c": "回す", "g": ["エンジン分解", "ミッション・クラッチ"], "i": "socket", "s": "頭が外側星形（Eトルクス）のボルトを回すソケット。輸入車やエンジン周りで使われる。", "h": ["E8・E10などサイズを合わせる", "奥までかぶせて回す"], "t": "普通のソケットで回そうとすると舐めます。", "en": "E-Torx (external Torx) socket", "p": "img/e46.webp"},
+{"id": "e47", "n": "ヘックスビットソケット", "a": ["六角ソケット", "ヘキサゴンソケット", "ヘックスソケット"], "c": "回す", "g": ["足回り", "エンジン分解", "ブレーキ"], "i": "socket", "s": "先が六角棒になったソケット。キャップボルトを大きな力・規定トルクで締めたい時に。", "h": ["穴のサイズに合うものを奥まで差す", "ラチェットやトルクレンチに付けて回す"], "t": "六角レンチより力がかけやすく、トルク管理もできる。", "en": "hex bit socket", "p": "img/e47.webp"},
+{"id": "e48", "n": "トルクスビットソケット", "a": ["トルクスソケット"], "c": "回す", "g": ["ブレーキ", "足回り", "エンジン分解"], "i": "socket", "s": "先がトルクス（星形）になったソケット。キャリパーやシートなど強く締まったトルクスボルトに。", "h": ["T40・T45などサイズを合わせる", "奥まで差して回す"], "t": "サイズ違いは即舐め。", "en": "Torx bit socket", "p": "img/e48.webp"},
+{"id": "e49", "n": "ソケットアダプター", "a": ["変換アダプター", "アダプター"], "c": "回す", "g": ["足回り", "エンジン分解"], "i": "socket", "s": "差込角の違うハンドルとソケットをつなぐ変換コネクター（3/8→1/2など）。", "h": ["ハンドル側とソケット側の差込角を確認してつなぐ"], "t": "小さい差込角側に大きな力をかけると折れる。", "en": "socket adapter (drive size reducer)", "p": "img/e49.webp"},
+{"id": "e50", "n": "ハンドインパクトドライバー", "a": ["手動インパクト", "ショックドライバー"], "c": "ドライバー", "g": ["固着ボルト", "ブレーキ"], "i": "driver", "s": "後ろをハンマーで叩くと、打撃が回転力に変わって固着ネジを緩めるドライバー。", "h": ["回す向き（緩め）を本体で設定", "ビットをネジにしっかり当てる", "後ろをハンマーで強めに叩く"], "t": "ネジに押し付ける力が逃げないよう、まっすぐ構える。", "en": "manual impact driver", "p": "img/e50.webp"},
+{"id": "e51", "n": "オイルストーン", "a": ["砥石", "油砥石"], "c": "その他", "g": ["エンジン分解"], "i": "kit", "s": "合わせ面の小さな傷・バリや、部品のカドを軽く整える砥石。", "h": ["オイルを付けて軽く当てる", "面全体を均一に動かす"], "t": "削りすぎ注意。面を歪ませない。", "en": "sharpening oil stone", "p": "img/e51.webp"},
+{"id": "e52", "n": "ワイヤーブラシ", "a": ["ブラシ", "真鍮ブラシ", "ステンレスブラシ"], "c": "その他", "g": ["固着ボルト", "ブレーキ", "足回り"], "i": "brush", "s": "錆や汚れをこすり落とすブラシ。ネジ山の掃除やキャリパーまわりの清掃に。", "h": ["素材に合わせて真鍮・ステンレス・鉄を選ぶ", "ネジ山は山に沿ってこする"], "t": "アルミやメッキ部品には柔らかい真鍮ブラシを。", "en": "wire brush", "p": "img/e52.webp"},
+{"id": "e53", "n": "ヒートガン", "a": ["ホットガン", "ドライヤー"], "c": "その他", "g": ["固着ボルト", "電装", "内装"], "i": "gun", "s": "高温の熱風を出す工具。熱収縮チューブ、固着部品の加熱、ステッカー剥がしに。", "h": ["温度を設定する", "少し離して動かしながら当てる"], "t": "燃料・ブレーキフルード・ゴム部品の近くでは使わない。使用後もノズルはしばらく高温。", "en": "heat gun", "p": "img/e53.webp"},
+{"id": "e54", "n": "タイミングライト", "a": ["タイミング", "ストロボ"], "c": "測る", "g": ["エンジン分解"], "i": "gun", "s": "点火に合わせて光るライトで、回っているクランクプーリーの合いマークを見て点火時期を確認する。", "h": ["クリップを1番プラグコードに付ける", "アイドリング中にプーリーの合いマークを照らす"], "t": "回転部（ベルト・ファン）に手や服を巻き込まれないように。", "en": "inductive timing light", "p": "img/e54.webp"},
+{"id": "e55", "n": "タイミングツール（カム固定）", "a": ["カムホルダー", "カムロック", "SST"], "c": "その他", "g": ["エンジン分解"], "i": "holder", "s": "タイミングベルト・チェーン交換時に、カムやクランクを正しい位置に固定する車種専用工具。", "h": ["合いマークを合わせる", "ツールを差してカム・クランクを固定", "ベルトやチェーンを付け替える"], "t": "車種専用。タイミングがずれるとバルブとピストンがぶつかる恐れ。整備書通りに。", "en": "camshaft locking timing tool", "p": "img/e55.webp"},
+{"id": "e56", "n": "冷却系プレッシャーテスター", "a": ["ラジエーターキャップテスター", "クーリングシステムテスター", "ラジエーターテスター"], "c": "測る", "g": ["冷却系", "走行会"], "i": "gauge", "s": "冷却系に圧をかけて漏れを探したり、ラジエーターキャップの開弁圧を点検するテスター。", "h": ["エンジンが冷えてからキャップを外す", "アダプターでテスターを付けて規定圧までポンプ", "圧が下がらないか、漏れがないか見る"], "t": "熱いうちにキャップを開けると熱湯が噴き出します。", "en": "cooling system pressure tester", "p": "img/e56.webp"},
+{"id": "e57", "n": "じょうご（冷却水用）", "a": ["ファンネル", "エア抜きじょうご", "クーラントチェンジャー"], "c": "その他", "g": ["冷却系", "オイル交換"], "i": "funnel", "s": "ラジエーター口に付けて冷却水を入れ、エア抜きもしやすくするじょうご。", "h": ["アダプターでラジエーター口に固定", "冷却水を入れてアイドリング、泡が出なくなるまで待つ"], "t": "クーラントは甘い味で動物が舐めると危険。こぼしたら拭き取る。", "en": "spill-free coolant funnel", "p": "img/e57.webp"},
+{"id": "e58", "n": "オイルジョッキ", "a": ["ジョッキ", "オイル差し"], "c": "その他", "g": ["オイル交換", "ミッション・クラッチ"], "i": "bottle", "s": "オイルを計って注ぐ容器。ノズル付きはミッションオイルの注入にも。", "h": ["必要量を計って入れる", "ノズルを注入口に入れて注ぐ"], "t": "エンジンオイル用とギアオイル用で分けると混ざらない。", "en": "oil measuring jug with spout", "p": "img/e58.webp"},
+{"id": "e59", "n": "オイルドレンパン", "a": ["廃油受け", "オイル受け", "ドレンパン"], "c": "その他", "g": ["オイル交換", "ミッション・クラッチ", "冷却系"], "i": "tray", "s": "抜いたオイルや冷却水を受ける受け皿。", "h": ["ドレンボルトの真下より少し先に置く", "抜いたら廃油処理箱などで処分"], "t": "廃油は排水溝に流さない。自治体やショップのルールで処分。", "en": "oil drain pan", "p": "img/e59.webp"},
+{"id": "e60", "n": "オイルチェンジャー（上抜き）", "a": ["上抜き", "オイルチェンジャー", "オイル吸引ポンプ"], "c": "その他", "g": ["オイル交換", "走行会"], "i": "bottle", "s": "レベルゲージの穴からオイルを吸い出すポンプ。ジャッキアップせずにオイル交換できる。", "h": ["暖機してオイルを柔らかくする", "ホースをゲージ穴の底まで入れて吸い出す"], "t": "車種によっては全量抜けない。フィルター交換は下からが必要。", "en": "manual fluid extractor pump", "p": "img/e60.webp"},
+{"id": "e61", "n": "グリースガン", "a": ["グリスガン", "グリス"], "c": "その他", "g": ["足回り"], "i": "gun", "s": "グリスを狙った場所に押し出して塗る道具。ニップルへの給脂やピンポイントの塗布に。", "h": ["グリスを充填する", "ノズルを当ててレバーやプランジャーを押す"], "t": "グリスの種類ごとにガンを分けると混ざらない。", "en": "grease gun", "p": "img/e61.webp"},
+{"id": "e62", "n": "ディスクブレーキセパレーター", "a": ["キャリパーセパレーター", "ピストン戻し", "ピストンセパレーター"], "c": "ブレーキ専用", "g": ["ブレーキ", "走行会"], "i": "clamp", "s": "パッド交換時に、せり出したキャリパーピストンを平行に押し戻す工具。オーバーホールのピストン揉み出しにも。", "h": ["パッドを外してプレートをピストン間に入れる", "ハンドルを回してプレートを平行に開く", "ピストンを均等に押し戻す"], "t": "ドライバーでこじるとピストンやシールを傷めます。押し戻すとリザーバーの液面が上がるので確認。", "en": "disc brake piston spreader", "p": "img/e62.webp"},
+{"id": "e63", "n": "ブレーキピストンツール（回転式）", "a": ["ワインドバックツール", "ピストンツール", "ピストン戻し（回転式）"], "c": "ブレーキ専用", "g": ["ブレーキ"], "i": "disc", "s": "パーキングブレーキ一体式のリアキャリパーで、ピストンを回しながら押し戻すための工具。", "h": ["ピストンの溝に合うアダプターを選ぶ", "押しながら回してピストンを戻す", "最後に溝の向きをパッドの突起に合わせる"], "t": "パーキング一体式はただ押しても戻りません。無理に押すと内部が壊れます。", "en": "brake caliper wind-back tool", "p": "img/e63.webp"},
+{"id": "e64", "n": "キャリパーピストンプライヤー", "a": ["ピストンプライヤー", "ピストン抜き"], "c": "ブレーキ専用", "g": ["ブレーキ"], "i": "pliers", "s": "キャリパーオーバーホールで、ピストンの内側をつかんで揉み出し・引き抜くプライヤー。", "h": ["ピストンを少し押し出しておく", "内側をつかんで回しながら引き抜く"], "t": "ピストンの摺動面（外周）に傷をつけない。", "en": "brake caliper piston pliers", "p": "img/e64.webp"},
+{"id": "e65", "n": "キャリパーシール溝クリーナー", "a": ["シール溝クリーナー", "溝ピック"], "c": "ブレーキ専用", "g": ["ブレーキ"], "i": "scraper", "s": "キャリパーのピストンシール・ダストシールの溝にたまった、フルードの結晶や汚れを掻き出す工具。", "h": ["溝の幅に合う形状を選ぶ", "溝に沿って汚れを掻き出す", "洗浄して乾かしてから新しいシールを組む"], "t": "汚れが残ると新品シールが変形し、ピストンの戻りが悪くなる。", "en": "brake caliper seal groove cleaning tool", "p": "img/e65.webp"},
+{"id": "e66", "n": "ピックツール", "a": ["ピック", "フックツール", "Oリングピック"], "c": "その他", "g": ["ブレーキ", "エンジン分解", "電装"], "i": "pick", "s": "Oリングやシールを引っかけて外したり、細かい溝を掃除する先の尖った工具。", "h": ["先端を引っかけて持ち上げる"], "t": "再使用する部品の溝やシール面を傷つけない。", "en": "pick and hook set", "p": "img/e66.webp"},
+{"id": "e67", "n": "ブレーキスプリングツール", "a": ["ドラムブレーキスプリングプライヤー", "リターンスプリングツール"], "c": "ブレーキ専用", "g": ["ブレーキ"], "i": "pliers", "s": "ドラムブレーキの強いリターンスプリングや、シューの押さえを外す・付けるための工具。", "h": ["分解前に写真を撮って位置を記録", "スプリングの端に先端をかけて伸ばし外す"], "t": "スプリングが飛ぶので保護メガネを。片側ずつ作業すると組み間違えない。", "en": "drum brake spring pliers", "p": "img/e67.webp"},
+{"id": "e68", "n": "パイプカッター", "a": ["チューブカッター"], "c": "ブレーキ専用", "g": ["ブレーキ"], "i": "cutter", "s": "ブレーキパイプなどの金属パイプを、まっすぐきれいに切る工具。", "h": ["刃をパイプに当てて軽く締める", "1周回すごとに少しずつ締める"], "t": "切った後は内側のバリを取る。", "en": "tubing cutter", "p": "img/e68.webp"},
+{"id": "e69", "n": "フレアツール", "a": ["パイプフレアリングツール", "ダブルフレアツール"], "c": "ブレーキ専用", "g": ["ブレーキ"], "i": "clamp", "s": "ブレーキパイプの端をラッパ状に成形（フレア加工）する工具。", "h": ["フレアナットを先に通しておく", "クランプでパイプを固定", "アダプターでダブルフレアに成形"], "t": "ブレーキ配管は命に関わる部分。加工後は漏れがないか必ず確認。自信がなければ専門店へ。", "en": "double flaring tool", "p": "img/e69.webp"},
+{"id": "e70", "n": "ホースピンチャー", "a": ["ホースクリップ", "ピンチオフプライヤー", "ホースクランプ"], "c": "ブレーキ専用", "g": ["ブレーキ", "冷却系"], "i": "pliers", "s": "ゴムホースを挟んで、ブレーキフルードや冷却水が流れ出ないように一時的に止める道具。", "h": ["ホースのまっすぐな部分を挟む", "作業が終わったら外す"], "t": "金属配管には使わない。挟みすぎてホースを傷めないように。", "en": "hose pinch-off clamp pliers", "p": "img/e70.webp"},
+{"id": "e71", "n": "ブレーキフルードテスター", "a": ["フルードテスター", "水分チェッカー"], "c": "測る", "g": ["ブレーキ", "走行会"], "i": "meter", "s": "ブレーキフルードの水分量（劣化）を電極で簡易チェックする道具。", "h": ["リザーバーのフルードに電極を浸す", "LEDの点灯で状態を見る"], "t": "あくまで目安。サーキット走行が多いならこまめに交換を。", "en": "brake fluid tester pen", "p": "img/e71.webp"},
+{"id": "e72", "n": "電工ペンチ", "a": ["圧着ペンチ", "圧着工具", "カシメ工具"], "c": "電装", "g": ["電装"], "i": "pliers", "s": "配線に端子をかしめて（圧着して）接続する工具。皮むき・ボルト切りも付いたものが多い。", "h": ["被覆を端子に合う長さだけむく", "端子のサイズに合う穴で圧着する", "軽く引っ張って抜けないか確認"], "t": "端子の種類（裸端子・絶縁端子）に合った工具を使う。", "en": "wire crimping tool", "p": "img/e72.webp"},
+{"id": "e73", "n": "ワイヤーストリッパー", "a": ["ストリッパー", "皮むき"], "c": "電装", "g": ["電装"], "i": "cutter", "s": "配線の被覆をきれいにむく工具。", "h": ["線の太さ（sq）に合う穴に入れる", "握って引き抜く"], "t": "細い穴で芯線まで切らないように。", "en": "wire stripper", "p": "img/e73.webp"},
+{"id": "e74", "n": "検電テスター", "a": ["検電ドライバー", "テストライト", "検電器"], "c": "電装", "g": ["電装"], "i": "driver", "s": "配線やヒューズに電気が来ているかを、ライトの点灯で手軽に確認する道具。", "h": ["クリップをボディアースにつなぐ", "先端を調べたい配線・ヒューズに当てる"], "t": "エアバッグ系の配線には当てない（誤作動の恐れ）。", "en": "automotive circuit test light", "p": "img/e74.webp"},
+{"id": "e75", "n": "はんだごて", "a": ["ハンダゴテ", "はんだ"], "c": "電装", "g": ["電装"], "i": "iron", "s": "配線同士や基板をはんだでつなぐ工具。", "h": ["こて先を温めてクリーニング", "接合部を温めてからはんだを流す", "熱収縮チューブで絶縁"], "t": "こて先は数百℃。スタンドに置き、使用後は冷めるまで触らない。", "en": "soldering iron", "p": "img/e75.webp"},
+{"id": "e76", "n": "OBD2スキャナー", "a": ["OBD", "診断機", "スキャンツール"], "c": "電装", "g": ["電装", "走行会"], "i": "meter", "s": "車のOBD端子につないで、故障コード（DTC）の読み取りや各センサーの値を見る機器。", "h": ["運転席足元のOBD端子に差し込む", "イグニッションONで故障コードやデータを読む"], "t": "コードを消しても原因は直っていない。原因を確認してから消去。", "en": "OBD2 scanner", "p": "img/e76.webp"},
+{"id": "e77", "n": "バッテリーテスター", "a": ["バッテリーチェッカー"], "c": "電装", "g": ["電装", "走行会"], "i": "meter", "s": "バッテリーの電圧や始動性能（CCA）を測って、劣化具合を判断するテスター。", "h": ["クリップを＋−に正しくつなぐ", "バッテリーの規格を入力して測定"], "t": "＋と−を逆につながない。", "en": "battery tester", "p": "img/e77.webp"},
+{"id": "e78", "n": "ブースターケーブル", "a": ["ブースター", "ジャンプケーブル", "ジャンプスターター"], "c": "電装", "g": ["電装", "走行会"], "i": "cable", "s": "バッテリー上がりの車を、救援車や携帯バッテリーからつないでエンジンをかけるケーブル。", "h": ["赤：上がった車の＋→救援側の＋", "黒：救援側の−→上がった車のエンジンの金属部", "始動したら逆の順番で外す"], "t": "つなぐ順番を守る。クリップ同士を接触させない。", "en": "jumper cables", "p": "img/e78.webp"},
+{"id": "e79", "n": "ターミナルリムーバー", "a": ["ピン抜き", "カプラー端子抜き", "端子抜き"], "c": "電装", "g": ["電装"], "i": "pick", "s": "カプラーから端子（ピン）を抜くための細い専用工具。配線加工や修理に。", "h": ["端子のロック爪の位置を確認", "細い先端を差し込んで爪を押し、配線を引く"], "t": "爪を壊すと端子が固定されなくなる。端子の形に合った先端を使う。", "en": "terminal release tool set", "p": "img/e79.webp"},
+{"id": "e80", "n": "LEDワークライト", "a": ["作業灯", "ハンドライト", "ライト"], "c": "その他", "g": ["ジャッキアップ", "エンジン分解", "オイル交換"], "i": "light", "s": "車の下やエンジンルームの奥を照らす作業用ライト。マグネットやフック付きが便利。", "h": ["見たい場所を照らせる位置に固定する"], "t": "充電式は作業前に充電を確認。", "en": "LED work light", "p": "img/e80.webp"},
+{"id": "e81", "n": "インスペクションミラー", "a": ["点検ミラー", "ミラー"], "c": "その他", "g": ["エンジン分解", "足回り"], "i": "mirror", "s": "柄の先に小さな鏡が付いた道具。見えない裏側の漏れやボルトの位置を確認する。", "h": ["鏡の角度を調整して差し込む", "ライトと組み合わせて見る"], "t": "", "en": "telescoping inspection mirror", "p": "img/e81.webp"},
+{"id": "e82", "n": "万力", "a": ["バイス（万力）", "卓上バイス", "ベンチバイス"], "c": "その他", "g": ["エンジン分解", "ミッション・クラッチ", "足回り"], "i": "vise", "s": "作業台に固定して、部品をしっかり挟んで作業するための台。", "h": ["部品を挟んでハンドルで締める", "柔らかい部品はアルミの口金カバーを付ける"], "t": "アルミ部品やシャフトを直接挟むと傷・変形します。", "en": "bench vise", "p": "img/e82.webp"},
+{"id": "e83", "n": "部品洗浄槽", "a": ["パーツウォッシャー", "洗い油", "洗浄槽"], "c": "その他", "g": ["エンジン分解", "ミッション・クラッチ"], "i": "tray", "s": "分解した部品を洗浄液で洗うための槽。ブラシと組み合わせて使う。", "h": ["粗洗い→仕上げ洗いの順に洗う", "エアーや自然乾燥でよく乾かす"], "t": "洗浄液によっては引火性あり。火気厳禁、換気を。ゴム部品は洗浄液に浸けない。", "en": "parts washer tank", "p": "img/e83.webp"},
+{"id": "e84", "n": "パンタグラフジャッキ", "a": ["パンタジャッキ", "車載ジャッキ"], "c": "持ち上げる", "g": ["タイヤ交換", "走行会"], "i": "jack", "s": "車に積んである応急用のジャッキ。出先でのタイヤ交換に。", "h": ["指定のジャッキアップポイントに合わせる", "ハンドルを回して上げる"], "t": "安定性が低いので、下には絶対に入らない。", "en": "scissor jack", "p": "img/e84.webp"},
+{"id": "e85", "n": "液体ガスケット", "a": ["液ガス", "FIPG", "シーラント"], "c": "ケミカル・消耗品", "g": ["エンジン分解", "ミッション・クラッチ", "冷却系"], "i": "bottle", "s": "オイルパンやケースの合わせ面に塗って、オイルや水の漏れを防ぐシール剤。", "h": ["古いガスケットを完全に除去して脱脂", "指定の太さで切れ目なく塗る", "指定時間内に組み付け、硬化を待つ"], "t": "塗りすぎると内側にはみ出して油路を詰まらせる。種類は整備書の指定品を。", "en": "tube of liquid gasket sealant"},
+{"id": "e86", "n": "ネジロック剤", "a": ["ロックタイト", "ネジロック"], "c": "ケミカル・消耗品", "g": ["足回り", "エンジン分解", "ブレーキ"], "i": "bottle", "s": "ネジ山に塗って、振動による緩みを防ぐ接着剤。", "h": ["ネジ山を脱脂する", "数滴塗って規定トルクで締める"], "t": "強度の種類（中強度・高強度）に注意。高強度は加熱しないと外れないことも。", "en": "threadlocker bottle"},
+{"id": "e87", "n": "ラバーグリス", "a": ["ブレーキグリス", "シリコングリス"], "c": "ケミカル・消耗品", "g": ["ブレーキ"], "i": "bottle", "s": "ブレーキのピストンシールやブーツなど、ゴム部品に使えるグリス。", "h": ["ゴム部品やピストンに薄く塗って組む"], "t": "普通の鉱物油系グリスはゴムを膨潤させるのでブレーキには使わない。", "en": "rubber grease for brakes"},
+{"id": "e88", "n": "組立用オイル", "a": ["アセンブリーオイル", "組付けオイル", "アセンブリールブ"], "c": "ケミカル・消耗品", "g": ["エンジン分解", "ミッション・クラッチ"], "i": "bottle", "s": "エンジン組立時に摺動部へ塗って、初始動時の焼き付きを防ぐオイル。", "h": ["メタル・カム・ピストンなど摺動部に塗って組む"], "t": "エンジンオイルで代用されることも多い。指定があれば整備書通りに。", "en": "engine assembly lube bottle"},
+{"id": "e89", "n": "ウエス", "a": ["ショップタオル", "キムタオル", "雑巾"], "c": "ケミカル・消耗品", "g": ["オイル交換", "エンジン分解", "ブレーキ"], "i": "kit", "s": "油や汚れを拭き取る布・ペーパー。", "h": ["作業の前に手元に多めに用意"], "t": "油の染みたウエスは自然発火することがある。まとめて捨てるときは水に浸すなど注意。", "en": "shop towels"},
+{"id": "e90", "n": "ニトリル手袋", "a": ["ゴム手", "手袋", "使い捨て手袋"], "c": "ケミカル・消耗品", "g": ["オイル交換", "ブレーキ", "エンジン分解"], "i": "kit", "s": "オイルやケミカルから手を守る使い捨て手袋。", "h": ["作業前に付ける", "破れたらすぐ交換"], "t": "回転部の近くでは巻き込まれに注意。", "en": "nitrile gloves"},
+{"id": "e91", "n": "保護メガネ", "a": ["ゴーグル", "セーフティグラス"], "c": "その他", "g": ["ブレーキ", "エンジン分解", "固着ボルト", "ミッション・クラッチ"], "i": "kit", "s": "飛んでくる破片、ケミカル、スプリングから目を守るメガネ。", "h": ["叩く・削る・スプレーする作業の前に必ず着用"], "t": "ブレーキフルードやバッテリー液が目に入ったらすぐ大量の水で洗い、病院へ。", "en": "safety glasses"}
+]
+</script>
+<script>
+{
+const MODE="public";
+const API_URL="";
+const CATS=["回す","ドライバー","つかむ・切る","叩く・こじる","抜く・はめる","持ち上げる","測る","ブレーキ専用","電装","ケミカル・消耗品","その他"];
+const TAGS=["タイヤ交換","ジャッキアップ","オイル交換","足回り","ブレーキ","エンジン分解","ミッション・クラッチ","冷却系","内装","電装","固着ボルト","走行会"];
+
+const ZONES={
+wagon:{n:"ツールワゴン",w:"作業場所（リフト・車の横）のすぐそば",h:"腰〜肩の高さ",f:"作業のたびに毎回使う",zi:"light-dark(#a50d25,#ff8a99)",zb:"light-dark(#fdecef,#3a1a20)"},
+shelf:{n:"工具ゾーンの棚",w:"リフトと作業台の間の棚・壁掛け",h:"腰〜目の高さ",f:"月に数回使う",zi:"light-dark(#1d5fa8,#8ec0ff)",zb:"light-dark(#e9f1fb,#17263a)"},
+bench:{n:"作業台まわり",w:"パーツ作業エリアの作業台の上・引き出し",h:"作業台の高さ",f:"外したパーツを分解・測定・加工するとき",zi:"light-dark(#1f7a3a,#7fdc9a)",zb:"light-dark(#e8f5ec,#16301f)"},
+back:{n:"工具ゾーンの奥",w:"棚の上段・下段に、ケースに入れたまま",h:"高さは問わない（重い物は下段）",f:"年に数回の特殊作業で使う",zi:"light-dark(#5a4fa3,#b7adff)",zb:"light-dark(#f0eefa,#26223d)"},
+floor:{n:"床置きエリア",w:"工具ゾーンの下・壁際（通路とリフトの下はふさがない）",h:"床・腰より下",f:"重い・大きい物",zi:"light-dark(#7a5a12,#f0cf7a)",zb:"light-dark(#faf3e2,#33290f)"},
+chem:{n:"消耗品・油脂ゾーン",w:"火の気から離し、こぼれても大丈夫なトレーの上",h:"腰より下",f:"ケミカル・油脂・消耗品",zi:"light-dark(#8a4b00,#ffb766)",zb:"light-dark(#fdf0e2,#3a2610)"},
+carry:{n:"走行会コンテナ",w:"積み込み用コンテナにまとめて、出入口の近くに",h:"棚の下段",f:"走行会・遠征に持ち出す",zi:"light-dark(#3c4650,#c3ccd5)",zb:"light-dark(#eef1f3,#262b30)"}
+};
+const ZK=Object.keys(ZONES);
+const PLACE={
+b01:["wagon","いちばん出番が多い工具。ソケットと一緒にワゴンの最上段へ。"],
+b02:["wagon","ラチェットとセットで使うので同じ段に。サイズ順に並べたソケットレールが便利。"],
+b03:["wagon","普通のソケットの隣に並べておくと、長さ違いをすぐ持ち替えられる。"],
+b04:["wagon","ソケットと一緒に使うことが多いので、ソケットの近くに。"],
+b05:["wagon","エクステンションと一緒に使うので、同じ場所にまとめる。"],
+b06:["wagon","固いボルトを緩めるたびに使う。長いので、ワゴンの横掛けか最下段に。"],
+b07:["wagon","サイズ順にレンチラックへ。ソケットが入らない場所ですぐ手に取れるように。"],
+b08:["wagon","メガネレンチの隣にサイズ順で。押さえ用にもよく使う。"],
+b09:["wagon","メガネ・スパナと同じレンチラックにサイズ順で。"],
+b10:["wagon","狭い場所の早回し用。メガネレンチの近くに。"],
+b11:["shelf","ブレーキ・クラッチ配管専用。ブレーキ作業の工具とまとめて棚へ。"],
+b12:["wagon","本締めのたびに使う。落とすと狂うので、ケースに入れてワゴンの下段に。使い終わったら目盛りを最低値に戻す。走行会の日はコンテナへ移す。"],
+b13:["shelf","充電器とバッテリーと一緒に、コンセントの近くの棚へ。"],
+b14:["carry","走行会でのタイヤ交換用。部室での作業はソケット＋スピンナハンドルを使う。"],
+b15:["wagon","サイズがそろったホルダーごとワゴンへ。1本なくなるとすぐ気づける。"],
+b16:["wagon","六角レンチの隣に。サイズ違いで代用しないよう、セットでまとめる。"],
+b17:["wagon","ドライバー立てに、プラス・マイナスをまとめて差しておく。"],
+b18:["wagon","プラスドライバーと同じドライバー立てに。"],
+b19:["shelf","固いネジのときに使う。叩く工具と一緒に棚へ。"],
+b20:["wagon","部品を傷めず叩けるので出番が多い。ワゴンの横掛けに。"],
+b21:["shelf","内装・電装作業用。内装をいじるときにまとめて持ち出せるよう、内装工具の箱に。"],
+b22:["wagon","細かい作業でよく使う。ワゴンの引き出しにペンチ類をまとめる。"],
+b23:["wagon","ラジオペンチと同じ引き出しに。電装作業のときは作業台へ持っていく。"],
+b24:["shelf","ホースバンドや太いパイプ用。プライヤー類と一緒に壁掛けへ。"],
+b25:["shelf","舐めたボルトの救出用。プライヤー類と一緒に壁掛けへ。"],
+b26:["shelf","冷却系の作業専用。プライヤー類と一緒に壁掛けへ。"],
+b27:["floor","重いので床置き。リフトの近くの壁際に、ハンドルを立てて置く。"],
+b28:["floor","ジャッキの隣に、必ず本数をそろえて置く（4本なら4本）。"],
+b29:["floor","ジャッキ・リジッドラックの隣に。ジャッキアップのとき一緒に持っていける位置に。"],
+b30:["carry","走行会で空気圧を測るのに必須。部室でも使うときはコンテナから出して、終わったら戻す。"],
+b31:["bench","電装作業は作業台でやることが多い。作業台の電装コーナーに。"],
+b32:["chem","可燃性のスプレー。火の気から離して保管し、使うときだけ持ち出す。"],
+b33:["chem","可燃性のスプレー。パーツクリーナーと一緒に保管する。"],
+b34:["shelf","オイル交換のときだけ使う。オイル交換の道具とまとめて棚へ。"],
+b35:["wagon","外したボルトの置き場。ワゴンの天板に常に1枚置いておく。"],
+b36:["shelf","落とし物を拾うときに使う。ライトやミラーと一緒に棚へ。"],
+b37:["floor","大きいので床置き。壁に立てかけて、倒れないように固定する。"],
+b38:["shelf","ブレーキのエア抜き用。ブレーキ作業の工具とまとめて棚へ。"],
+e01:["back","エンジンオーバーホールのときだけ使う。ケースに入れて奥の棚へ。"],
+e02:["back","バルブすり合わせのときだけ使う。バルブ関係の工具とまとめて奥へ。"],
+e03:["chem","ケミカル類なので消耗品ゾーンへ。バルブラッパーと使う時期が同じ。"],
+e04:["back","エンジン組み立てのときだけ使う。ピストン関係の工具とまとめて奥へ。"],
+e05:["back","ピストンリング作業専用。リングコンプレッサーと一緒に奥へ。"],
+e06:["back","ピストンリング作業専用。ピストン関係の工具とまとめて奥へ。"],
+e07:["bench","外したパーツのガスケットはがしに使う。作業台の引き出しに。"],
+e08:["bench","面の歪みを測る精密な道具。曲がらないよう、作業台の引き出しに平らに置く。"],
+e09:["bench","測定具の引き出しに。錆びないよう油を薄く塗って保管する。"],
+e10:["bench","測定具の引き出しにケースのまま。落とすと狂うので、高い場所には置かない。"],
+e11:["bench","精密測定具。ケースに入れて測定具の引き出しへ。"],
+e12:["bench","精密測定具。ケースに入れて測定具の引き出しへ。"],
+e13:["bench","マグネットスタンドとセットで測定具の引き出しへ。"],
+e14:["bench","ダイヤルゲージとセットで保管する。重いので引き出しの下段に。"],
+e15:["bench","測定具の引き出しに。湿気で使えなくなるので袋のまま保管する。"],
+e16:["back","エンジンの点検で年に数回使う。ケースに入れて奥の棚へ。"],
+e17:["back","エンジン組み立てのときに使う。トルクレンチと間違えないよう奥の棚へ。"],
+e18:["shelf","プラグ交換のときに使う。ソケット類の近くの棚へ。"],
+e19:["back","プーリー脱着のときだけ使う。エンジン用の特殊工具とまとめて奥へ。"],
+e20:["back","クラッチ・フライホイール作業のときだけ使う。特殊工具として奥へ。"],
+e21:["back","抜き取り工具はまとめて奥の棚の下段へ（重いので下段）。"],
+e22:["back","重いので奥の棚の下段に、プーラー類とまとめる。"],
+e23:["back","重く長いので、奥の棚の下段にケースのまま。"],
+e24:["back","抜き取り工具とまとめて奥の棚の下段へ。"],
+e25:["back","ベアリング・シール打ち込み用。サイズ違いのアタッチメントごとケースで奥へ。"],
+e26:["back","シール交換のときに使う。抜き取り工具とまとめて奥へ。"],
+e27:["floor","大型で重いので床置き。作業台の近くの壁際に固定して置く。"],
+e28:["bench","スナップリングはパーツを外してから作業台で外すことが多い。作業台の引き出しに。"],
+e29:["bench","作業台で叩いてピンを抜くことが多い。ポンチ類をまとめて作業台へ。"],
+e30:["bench","穴あけ前の印付けに使う。ポンチ類と一緒に作業台へ。"],
+e31:["shelf","ポンチ・タガネを叩くとき用。叩く工具と一緒に壁掛けへ。"],
+e32:["shelf","叩く工具と一緒に壁掛けへ。プラハンとの使い分けがわかるよう並べて掛ける。"],
+e33:["bench","作業台で使うことが多い。ポンチ類と一緒に。刃先を保護して保管する。"],
+e34:["shelf","長いので壁掛けに。こじる工具をまとめて掛ける。"],
+e35:["back","足回りの分解のときだけ使う。足回り用の特殊工具とまとめて奥へ。"],
+e36:["back","スプリング圧縮用の特殊工具。ケースに入れて奥の棚の下段へ。"],
+e37:["back","足回り用の特殊工具。重いので奥の棚の下段へ。"],
+e38:["back","クラッチ交換のときだけ使う。クラッチ関係の工具とまとめて奥へ。"],
+e39:["floor","大型なので床置き。ミッション作業のとき以外は壁際の奥に。"],
+e40:["floor","大型なので床置き。使わないときは折りたたんで壁際に。"],
+e41:["floor","大型なので床置き。使わないときは折りたたんで壁際に。"],
+e42:["back","ネジ山の修正で年に数回使う。サイズがそろったケースのまま奥へ。"],
+e43:["back","折れたボルトの救出用。タップ・ダイスとまとめて奥へ。"],
+e44:["back","ネジ山の修理用。タップ・ダイスとまとめて奥へ。"],
+e45:["shelf","舐めたボルト用。固着対策の工具（バイスグリップなど）と同じ棚へ。"],
+e46:["back","E型トルクスのボルトがある車種だけ使う。ソケットのケースごと奥へ。"],
+e47:["shelf","ブレーキ・足回りで使う。ソケットの近くの棚に、セットのケースで。"],
+e48:["shelf","ヘックスビットソケットの隣に、セットのケースで。"],
+e49:["shelf","差込角の変換用。ソケットの近くの棚へ。"],
+e50:["shelf","固いネジ用。ハンマーと一緒に使うので、叩く工具の近くへ。"],
+e51:["bench","パーツのバリ取り・面出しに使う。作業台の引き出しに。"],
+e52:["bench","作業台でのサビ落としに使う。作業台の近くに掛ける。"],
+e53:["bench","電源が必要なので作業台のコンセントの近くに。熱いまま片付けない。"],
+e54:["back","点火時期の確認で年に数回使う。ケースに入れて奥へ。"],
+e55:["back","タイミングベルト・チェーン交換のときだけ使う。車種専用なのでケースのまま奥へ。"],
+e56:["back","冷却系の点検用。アダプターごとケースで奥へ。"],
+e57:["chem","油脂を扱う道具なので、汚れたまま工具棚に置かない。消耗品ゾーンへ。"],
+e58:["chem","オイルを扱う道具。消耗品ゾーンにオイルと一緒に置く。"],
+e59:["chem","廃油がこぼれないよう、消耗品ゾーンの床に。中身を入れたまま放置しない。"],
+e60:["chem","オイル交換の道具。消耗品ゾーンにオイルと一緒に置く。"],
+e61:["chem","グリスで汚れるので、消耗品ゾーンのトレーの上に。"],
+e62:["shelf","パッド交換でよく使う。ブレーキ作業の工具とまとめて棚へ。"],
+e63:["back","リアキャリパーの作業のときに使う。アダプターごとケースで奥へ。"],
+e64:["back","キャリパーのオーバーホール用。ブレーキの特殊工具とまとめて奥へ。"],
+e65:["back","キャリパーのオーバーホール用。ブレーキの特殊工具とまとめて奥へ。"],
+e66:["bench","細かいパーツ作業に使う。作業台の引き出しに。"],
+e67:["back","ドラムブレーキ作業用。ブレーキの特殊工具とまとめて奥へ。"],
+e68:["back","ブレーキ配管の加工用。フレアツールとまとめて奥へ。"],
+e69:["back","ブレーキ配管の加工用。パイプカッターとまとめて奥へ。"],
+e70:["shelf","ホースを一時的に止めるときに使う。ブレーキ作業の工具とまとめて棚へ。"],
+e71:["carry","走行会前後のフルード点検に使う。走行会コンテナにまとめておく。"],
+e72:["bench","電装作業は作業台で。電装コーナーにまとめる。"],
+e73:["bench","電工ペンチと一緒に電装コーナーへ。"],
+e74:["bench","電装コーナーへ。テスター類はまとめておく。"],
+e75:["bench","作業台のコンセントの近くに、こて台ごと。冷めてから片付ける。"],
+e76:["shelf","故障診断に使う。テスター類と一緒に棚へ。走行会の日はコンテナへ。"],
+e77:["shelf","バッテリー点検に使う。テスター類と一緒に棚へ。"],
+e78:["carry","バッテリー上がり対策。走行会コンテナに常に入れておく。"],
+e79:["bench","コネクター作業用。電装コーナーにまとめる。"],
+e80:["wagon","ほぼ毎回使う。充電しながら置ける場所に。ワゴンの近くの充電コーナーへ。"],
+e81:["shelf","見えない場所の確認用。ライト・ピックアップツールと一緒に棚へ。"],
+e82:["bench","作業台にボルトで固定して使う。"],
+e83:["floor","大きくて重いので、作業台の横の床に。洗浄液は消耗品ゾーンの扱いに準じる。"],
+e84:["carry","車載・走行会用。部室での作業はフロアジャッキを使う。"],
+e85:["chem","ケミカル類なので消耗品ゾーンへ。キャップを締めて保管。"],
+e86:["chem","ケミカル類なので消耗品ゾーンへ。"],
+e87:["chem","ケミカル類なので消耗品ゾーンへ。ブレーキ用と他のグリスを混ぜないよう分けて置く。"],
+e88:["chem","ケミカル類なので消耗品ゾーンへ。"],
+e89:["wagon","毎回使う消耗品なので、ワゴンにすぐ取れる分を置く。予備は消耗品ゾーンに。"],
+e90:["wagon","毎回使う消耗品なので、ワゴンにすぐ取れる分を置く。予備は消耗品ゾーンに。"],
+e91:["wagon","叩く・削る・ブレーキ作業のたびに使う。ワゴンのフックに掛けておく。"]
+};
+const zoneOf=e=>(PLACE[e.id]||[])[0]||(e.c==="ケミカル・消耗品"?"chem":"shelf");
+const zoneNote=e=>(PLACE[e.id]||[])[1]||"";
+const zstyle=k=>`--zi:${ZONES[k].zi};--zb:${ZONES[k].zb}`;
+const zoneBadge=e=>{const k=zoneOf(e);return `<span class="zn" style="${zstyle(k)}">置き場所：${esc(ZONES[k].n)}</span>`};
+const zoneBox=e=>{const k=zoneOf(e),z=ZONES[k];return `<div class="zbox" style="${zstyle(k)}"><b>${esc(z.n)}</b><dl><dt>場所</dt><dd>${esc(z.w)}</dd><dt>高さ</dt><dd>${esc(z.h)}</dd><dt>目安</dt><dd>${esc(z.f)}</dd></dl>${zoneNote(e)?`<p>${esc(zoneNote(e))}</p>`:""}</div>`};
+const hex=(x,y,r)=>`<polygon class="h" points="${[0,1,2,3,4,5].map(k=>{const a=Math.PI/3*k+Math.PI/6;return (x+r*Math.cos(a)).toFixed(1)+","+(y+r*Math.sin(a)).toFixed(1)}).join(" ")}"/>`;
+const ticks=(x0,x1,y,h,st)=>{let s="";for(let x=x0;x<=x1;x+=st)s+=`M${x} ${y} v${h} `;return `<path class="t" d="${s}"/>`};
+const IC={
+ratchet:`<rect class="f" x="12" y="31" width="72" height="11" rx="5"/><circle class="f" cx="94" cy="36" r="16"/><rect class="r" x="88" y="30" width="12" height="12" rx="2"/>`,
+socket:`<rect class="f" x="36" y="12" width="48" height="48" rx="8"/>${hex(60,36,14)}`,
+wrench:`<rect class="f" x="28" y="31" width="64" height="10" rx="4"/><circle class="f" cx="20" cy="36" r="14"/><circle class="f" cx="100" cy="36" r="14"/>${hex(20,36,7)}${hex(100,36,7)}`,
+spanner:`<rect class="f" x="28" y="31" width="64" height="10" rx="4"/><circle class="f" cx="20" cy="36" r="14"/><circle class="f" cx="100" cy="36" r="14"/><rect class="h" x="2" y="30" width="18" height="12"/><rect class="h" x="100" y="30" width="18" height="12"/>`,
+torque:`<rect class="f" x="8" y="31" width="88" height="11" rx="5"/><circle class="f" cx="102" cy="36" r="11"/><rect class="h" x="38" y="32" width="30" height="9"/>${ticks(41,65,32,5,4)}<rect class="r" x="8" y="31" width="22" height="11" rx="5"/>`,
+driver:`<rect class="r" x="6" y="23" width="40" height="26" rx="11"/><rect class="f" x="46" y="33" width="56" height="6"/><path class="f" d="M102 33 L114 35 L114 37 L102 39Z"/>`,
+hex:`<path class="s" d="M34 12 V52 H96"/>`,
+pliers:`<path class="s" d="M10 24 L58 33 L108 31"/><path class="s" d="M10 48 L58 39 L108 41"/><circle class="f" cx="58" cy="36" r="6"/><path d="M10 24 L36 29 M10 48 L36 43" stroke="var(--red)" stroke-width="9" stroke-linecap="round"/>`,
+cutter:`<path class="s" d="M10 22 L72 33 L96 30"/><path class="s" d="M10 50 L72 39 L96 42"/><circle class="f" cx="72" cy="36" r="6"/><path d="M10 22 L40 28 M10 50 L40 44" stroke="var(--red)" stroke-width="9" stroke-linecap="round"/>`,
+hammer:`<rect class="r" x="10" y="31" width="34" height="11" rx="5"/><rect class="f" x="44" y="32" width="48" height="9"/><rect class="f" x="88" y="12" width="22" height="48" rx="5"/>`,
+jack:`<path class="s" d="M28 48 L86 22"/><path class="s" d="M36 52 L4 30"/><rect class="r" x="10" y="46" width="84" height="12" rx="3"/><circle class="f" cx="22" cy="62" r="5"/><circle class="f" cx="84" cy="62" r="5"/><rect class="f" x="78" y="12" width="22" height="9" rx="2"/>`,
+stand:`<path class="s" d="M30 64 L54 28 M90 64 L66 28 M60 64 V30"/><path class="f" d="M48 12 h24 v6 l-6 10 h-12 l-6 -10z"/>`,
+gauge:`<path class="s" d="M62 40 C82 40 86 56 108 54"/><circle class="f" cx="38" cy="36" r="24"/><circle class="h" cx="38" cy="36" r="18"/>${ticks(26,50,22,3,6)}<path class="n" d="M38 36 L48 24"/>`,
+caliper:`<rect class="f" x="8" y="26" width="104" height="9"/>${ticks(40,108,27,4,4)}<path class="f" d="M12 10 h10 v42 l-10 -6z"/><path class="f" d="M52 10 h14 v18 h12 v10 h-12 v14 l-14 -6z"/>`,
+micrometer:`<path class="s" d="M44 20 C8 20 8 58 44 58"/><rect class="f" x="40" y="14" width="10" height="12"/><rect class="f" x="56" y="30" width="30" height="13"/><rect class="r" x="86" y="28" width="24" height="17" rx="3"/>${ticks(60,82,30,4,4)}`,
+dial:`<rect class="f" x="56" y="54" width="8" height="14"/><circle class="f" cx="60" cy="30" r="24"/><circle class="h" cx="60" cy="30" r="19"/>${ticks(48,72,13,3,6)}<path class="n" d="M60 30 L70 18"/>`,
+feeler:`<g transform="rotate(-24 22 50)"><rect class="f" x="22" y="44" width="88" height="10" rx="4"/></g><g transform="rotate(-12 22 50)"><rect class="f" x="22" y="44" width="88" height="10" rx="4"/></g><rect class="f" x="22" y="44" width="88" height="10" rx="4"/><circle class="r" cx="24" cy="50" r="6"/>`,
+spray:`<rect class="r" x="42" y="20" width="36" height="48" rx="6"/><rect class="f" x="50" y="8" width="20" height="12" rx="2"/><rect class="f" x="70" y="9" width="16" height="5"/><rect class="h" x="48" y="34" width="24" height="18" rx="2"/>`,
+bottle:`<path class="f" d="M42 68 h36 v-36 l-10 -8 v-14 h-16 v14 l-10 8z"/><rect class="r" x="50" y="4" width="20" height="8" rx="2"/><rect class="h" x="48" y="40" width="24" height="16" rx="2"/>`,
+puller:`<rect class="f" x="55" y="4" width="10" height="64"/><rect class="r" x="20" y="18" width="80" height="12" rx="4"/><path class="s" d="M28 26 V62 H38 M92 26 V62 H82"/>`,
+punch:`<path class="f" d="M8 30 h68 l30 4 v4 l-30 4 h-68z"/><rect class="f" x="8" y="28" width="14" height="16" rx="2"/>`,
+rod:`<rect class="f" x="18" y="32" width="92" height="8" rx="2"/><rect class="f" x="6" y="26" width="16" height="20" rx="3"/>`,
+lever:`<path class="s" d="M10 54 L94 30 L108 16"/><path d="M10 54 L40 46" stroke="var(--red)" stroke-width="9" stroke-linecap="round"/>`,
+scraper:`<rect class="r" x="8" y="27" width="50" height="18" rx="8"/><path class="f" d="M58 31 h32 l20 -5 v20 l-20 -5 h-32z"/>`,
+clamp:`<rect class="f" x="18" y="12" width="12" height="48" rx="2"/><rect class="f" x="78" y="12" width="12" height="48" rx="2"/><rect class="f" x="30" y="32" width="72" height="8"/><rect class="r" x="100" y="24" width="14" height="24" rx="3"/>`,
+meter:`<rect class="r" x="34" y="6" width="52" height="62" rx="7"/><rect class="h" x="41" y="13" width="38" height="17" rx="2"/><circle class="f" cx="60" cy="48" r="11"/><path class="t" d="M60 48 L66 41"/>`,
+tray:`<path class="f" d="M10 34 h100 l-10 22 h-80z"/><circle class="h" cx="46" cy="38" r="3"/><circle class="h" cx="62" cy="40" r="3"/><circle class="h" cx="76" cy="38" r="3"/>`,
+gun:`<path class="r" d="M18 20 h64 v20 h-22 l-6 26 h-16 l4 -26 h-24z"/><rect class="f" x="82" y="24" width="24" height="12"/>`,
+tap:`<rect class="r" x="6" y="28" width="22" height="16" rx="3"/><rect class="f" x="28" y="32" width="44" height="8"/><rect class="f" x="72" y="29" width="38" height="14"/><path class="t" d="M76 29 l4 14 M84 29 l4 14 M92 29 l4 14 M100 29 l4 14"/>`,
+crane:`<path class="s" d="M16 62 H92 M36 62 V22 L98 14 V30"/><circle class="r" cx="98" cy="38" r="7"/><circle class="f" cx="20" cy="64" r="5"/><circle class="f" cx="88" cy="64" r="5"/>`,
+estand:`<path class="s" d="M24 62 H96 M50 62 V24 H80"/><rect class="r" x="78" y="12" width="14" height="26" rx="3"/><circle class="f" cx="28" cy="64" r="5"/><circle class="f" cx="92" cy="64" r="5"/>`,
+vise:`<rect class="f" x="16" y="48" width="84" height="14" rx="2"/><rect class="r" x="22" y="18" width="24" height="30" rx="2"/><rect class="r" x="66" y="18" width="24" height="30" rx="2"/><rect class="f" x="90" y="30" width="24" height="7"/>`,
+light:`<rect class="f" x="16" y="27" width="70" height="18" rx="9"/><rect class="r" x="86" y="22" width="16" height="28" rx="4"/><path class="t" d="M106 26 l8 -6 M108 36 h10 M106 46 l8 6"/>`,
+kit:`<rect class="r" x="20" y="24" width="80" height="40" rx="5"/><path class="s" d="M46 24 V14 H74 V24"/><rect class="f" x="54" y="38" width="12" height="8" rx="1"/>`,
+band:`<rect class="f" x="30" y="18" width="56" height="40" rx="10"/><rect class="h" x="37" y="25" width="42" height="26" rx="7"/><rect class="r" x="86" y="32" width="26" height="12" rx="3"/>`,
+holder:`<path class="s" d="M12 36 H62 L94 16 M62 36 L94 56"/><circle class="r" cx="96" cy="16" r="7"/><circle class="r" cx="96" cy="56" r="7"/><path d="M12 36 H36" stroke="var(--red)" stroke-width="9" stroke-linecap="round"/>`,
+slide:`<rect class="f" x="8" y="33" width="104" height="7" rx="2"/><rect class="r" x="40" y="22" width="28" height="28" rx="5"/><rect class="f" x="98" y="24" width="14" height="24" rx="2"/><rect class="f" x="4" y="28" width="10" height="16" rx="2"/>`,
+press:`<path class="s" d="M22 66 V10 H98 V66 M22 46 H98"/><rect class="r" x="52" y="10" width="16" height="24" rx="2"/><rect class="f" x="56" y="34" width="8" height="8"/>`,
+mirror:`<rect class="f" x="8" y="33" width="72" height="6" rx="2"/><rect class="r" x="8" y="30" width="26" height="12" rx="5"/><circle class="f" cx="94" cy="36" r="16"/><circle class="h" cx="94" cy="36" r="11"/>`,
+iron:`<rect class="r" x="8" y="27" width="50" height="18" rx="8"/><rect class="f" x="58" y="32" width="36" height="8"/><path class="f" d="M94 32 l18 4 l-18 4z"/>`,
+cable:`<path class="s" d="M24 52 C44 10 76 70 96 22"/><rect class="r" x="10" y="48" width="20" height="16" rx="3"/><rect class="f" x="90" y="10" width="20" height="16" rx="3"/>`,
+cross:`<rect class="f" x="55" y="4" width="10" height="64" rx="3"/><rect class="f" x="20" y="31" width="80" height="10" rx="3"/>${hex(60,8,4)}${hex(60,64,4)}`,
+chock:`<path class="r" d="M18 62 H102 L54 22z"/><path class="t" d="M40 50 h36 M50 40 h18"/>`,
+disc:`<circle class="f" cx="60" cy="36" r="26"/><circle class="h" cx="60" cy="36" r="10"/><circle class="r" cx="44" cy="22" r="4"/><circle class="r" cx="76" cy="50" r="4"/>`,
+pick:`<rect class="r" x="8" y="27" width="46" height="18" rx="8"/><path d="M54 36 H100 q10 0 10 -10" fill="none" stroke="var(--steel2)" stroke-width="4" stroke-linecap="round"/>`,
+rule:`<rect class="f" x="6" y="28" width="108" height="16"/>${ticks(12,108,28,6,8)}`,
+funnel:`<path class="r" d="M24 12 H96 L66 44 V64 H54 V44Z"/><rect class="f" x="50" y="60" width="20" height="8" rx="2"/>`,
+brush:`<rect class="r" x="8" y="30" width="58" height="12" rx="5"/><rect class="f" x="66" y="24" width="42" height="12" rx="2"/><path class="t" d="M70 36 v10 M76 36 v10 M82 36 v10 M88 36 v10 M94 36 v10 M100 36 v10 M106 36 v10"/>`
+};
+const svg=k=>`<svg viewBox="0 0 120 72" aria-hidden="true">${IC[k]||IC.kit}</svg>`;
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s??"").normalize("NFKC").toLowerCase().replace(/[ぁ-ゖ]/g,ch=>String.fromCharCode(ch.charCodeAt(0)+0x60)).replace(/\s+/g,"");
+const arr=v=>Array.isArray(v)?v.map(String).filter(Boolean):[];
+const clean=(x,id,club)=>({id,club,n:String(x.n||"（名前なし）"),a:arr(x.a),c:CATS.includes(x.c)?x.c:"その他",g:arr(x.g).filter(t=>TAGS.includes(t)),s:String(x.s||""),h:arr(x.h),t:String(x.t||""),i:IC[x.i]?x.i:"kit",by:String(x.by||""),en:String(x.en||""),p:/^img\/[\w-]+\.(png|jpe?g|webp)$/.test(String(x.p||""))||/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(String(x.p||""))?x.p:""});
+let zf="";let BASE=[],club=[],edits={},slang={},have={},loc={},photo={},cat="",tag="",hv="",cur=null,db=null,assets=null;
+
+const merged=e=>{const x=edits[e.id];if(!x)return e;const m=clean({...e,...x,p:e.p,en:e.en},e.id,false);m.edited=true;m.by=String(x.by||"");return m};
+const all=()=>[...BASE.map(merged),...club];
+const names=e=>[e.n,...e.a,...(slang[e.id]||[])];
+const picKind=e=>photo[e.id]?photo[e.id].k:e.p?"ai":"";
+const picLabel=e=>({real:"部員が撮った実物の写真",ai:"AI生成イメージ（実物と細部が違うことがあります）"})[picKind(e)]||"イメージ図";
+const photoSrc=a=>MODE==="ext"?"https://drive.google.com/thumbnail?id="+encodeURIComponent(a)+"&sz=w1000":"/_blob/"+encodeURIComponent(a);
+const picHtml=e=>{const k=picKind(e),src=photo[e.id]?photoSrc(photo[e.id].a):e.p;
+  return k?`<img src="${esc(src)}" alt="${esc(e.n)}の${k==="ai"?"AI生成イメージ":"写真"}" loading="lazy">${k==="ai"?`<span class="aib">AI</span>`:""}`:svg(e.i)};
+const promptOf=e=>`自動車整備用の工具「${e.n}」（英語名：${e.en||e.n}）の製品写真風イメージ。実在する工具として正確な形で描いてください。${e.s} 白い背景、斜め上から工具全体が見える構図、工具は1つだけ、ロゴ・文字・ブランド名は入れない、正方形。`;
+function score(e,terms){
+  const n0=norm(e.n),al=names(e).slice(1).map(norm),ct=norm([e.c,...e.g,loc[e.id]||"",ZONES[zoneOf(e)].n].join("|")),tx=norm([e.s,...e.h,e.t].join("|"));let sum=0;
+  for(const t of terms){
+    const s=n0===t||al.includes(t)?10:n0.startsWith(t)?8:al.some(x=>x.startsWith(t))?6:n0.includes(t)?4:al.some(x=>x.includes(t))?3:ct.includes(t)?2:tx.includes(t)?1:0;
+    if(!s)return -1;sum+=s;
+  }
+  return sum;
+}
+function render(){
+  if(!BASE.length&&!club.length)return;
+  const terms=$("#q").value.normalize("NFKC").split(/\s+/).map(norm).filter(Boolean);
+  const list=all().filter(e=>(!cat||e.c===cat)&&(!tag||e.g.includes(tag))&&(!hv||(hv==="ある")===!!have[e.id])&&(!zf||ZONES[zoneOf(e)].n===zf)).map(e=>[e,score(e,terms)]).filter(x=>x[1]>=0).sort((a,b)=>b[1]-a[1]||(terms.length?a[0].n.length-b[0].n.length:0));
+  document.body.classList.toggle("searching",terms.length>0);
+  const hc=all().filter(e=>have[e.id]).length;
+  const fl=[cat,tag,zf,hv&&("部室に"+hv)].filter(Boolean);
+  $("#count").textContent=`${list.length}件を表示（全${all().length}件）`+(db?`・部室にある：${hc}件`:"")+(terms.length&&fl.length?`・絞り込み中：${fl.join("、")}`:"");
+  $("#grid").innerHTML=list.length?list.map(([e])=>{const al=names(e).slice(1);const on=!!have[e.id];
+    return `<article class="card"><button class="open" data-id="${esc(e.id)}"><span class="pic">${picHtml(e)}</span><span class="tx"><span class="tape">${esc(e.n)}</span>${al.length?`<span class="al">通称：${esc(al.slice(0,4).join("、"))}</span>`:""}<span class="al">${esc(e.c)}</span>${zoneBadge(e)}${e.club?`<span class="mine">部員が登録</span>`:e.edited?`<span class="mine">部員が編集</span>`:""}</span></button>${db?`<label class="have${on?" on":""}"><input type="checkbox" data-have="${esc(e.id)}"${on?" checked":""}>${on?"部室にある":"部室にある？"}${loc[e.id]?`<span class="locs">${esc(loc[e.id])}</span>`:""}</label>`:""}</article>`}).join("")
+    :`<p class="empty">見つかりませんでした。別の呼び方で探すか、${db?"「＋登録」で追加してください。":"条件をゆるめてみてください。"}</p>`;
+}
+function chips(el,items,get,set){
+  const draw=()=>{el.innerHTML=["すべて",...items].map(x=>`<button class="chip" aria-pressed="${(x==="すべて"?"":x)===get()}" data-v="${esc(x==="すべて"?"":x)}">${esc(x)}</button>`).join("")};
+  el.addEventListener("click",ev=>{const b=ev.target.closest(".chip");if(!b)return;set(b.dataset.v);draw();render()});draw();
+}
+chips($("#cats"),CATS,()=>cat,v=>cat=v);
+chips($("#tags"),TAGS,()=>tag,v=>tag=v);
+chips($("#haves"),["ある","ない"],()=>hv,v=>hv=v);
+chips($("#zones"),ZK.map(k=>ZONES[k].n),()=>zf,v=>zf=v);
+let raf=0,lastQ=null;
+const live=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const v=$("#q").value;if(v===lastQ)return;lastQ=v;render();window.scrollTo({top:0})})};
+["input","compositionupdate","compositionend","keyup"].forEach(t=>$("#q").addEventListener(t,live));
+
+const errText=e=>e&&e.code==="auth"?"合言葉が違うため保存できませんでした。「合言葉を入れ直す」から入り直してください。":e&&e.code==="too_large"?"データが大きすぎて保存できませんでした。":e&&e.code==="invalid_argument"?"この画面では書き込む権限がありません（共有設定でContributor以上が必要です）。":e&&e.code==="quota_exceeded"?"保存できる上限に達しました。":"保存できませんでした。少し待ってからもう一度試してください。";
+async function setHave(id,on){have[id]=on;render();try{await db.doc("have/"+id).set({on,loc:loc[id]||"",at:Date.now()})}catch(err){have[id]=!on;render();$("#dbmsg").textContent=errText(err)}}
+async function setLoc(id,v){const old=loc[id]||"";loc[id]=v;render();try{await db.doc("have/"+id).set({on:!!have[id],loc:v,at:Date.now()});return ""}catch(err){loc[id]=old;render();return errText(err)}}
+$("#grid").addEventListener("click",ev=>{const c=ev.target.closest(".open");if(c)openDetail(c.dataset.id)});
+$("#grid").addEventListener("change",ev=>{const c=ev.target.closest("[data-have]");if(c&&db)setHave(c.dataset.have,c.checked)});
+
+const ov=$("#ov"),sh=$("#sheet");
+let keyWait=null;
+const close=()=>{ov.classList.remove("on");cur=null;sh.onclick=null;if(keyWait){const f=keyWait;keyWait=null;f(false)}};
+ov.addEventListener("click",e=>{if(e.target===ov)close()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&ov.classList.contains("on"))close()});
+
+function slangPills(e){return e.a.map(x=>`<span class="pill">${esc(x)}</span>`).join("")+(slang[e.id]||[]).map((s,i)=>`<span class="pill club">部内：${esc(s)}${db?`<button data-rm="${i}" aria-label="${esc(s)}を削除">×</button>`:""}</span>`).join("")}
+function shrink(file){return new Promise(res=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>res(b||file),"image/jpeg",.85)};img.onerror=()=>{URL.revokeObjectURL(u);res(file)};img.src=u})}
+function openDetail(id,from){
+  sh.onclick=null;
+  const e=all().find(x=>x.id===id);if(!e)return close();cur=id;const on=!!have[e.id];
+  const gl=GUIDES.filter(g=>guideIds(g).includes(e.id));
+  sh.innerHTML=`${from?`<button class="btn g" id="bk" style="margin-bottom:8px">← ${esc((GUIDES.find(g=>g.id===from)||{}).t||"ガイド")}に戻る</button>`:""}<div class="top"><span class="meta">${esc(e.c)}${e.g.length?"　｜　"+esc(e.g.join("・")):""}</span><button class="x" id="cx" aria-label="閉じる">×</button></div>
+  <h2 id="shTitle">${esc(e.n)}</h2>
+  <div class="big" id="big">${picHtml(e)}<small>${picLabel(e)}</small></div>
+  ${db?`<div class="row"><label class="have${on?" on":""}" style="border:1px solid var(--line);border-radius:10px"><input type="checkbox" id="dHave"${on?" checked":""}>${on?"部室にある":"部室にある？"}</label>${assets?`<label class="btn g">実物の写真を登録<input type="file" accept="image/*" data-kind="real" class="vh ph"></label><label class="btn g">AI画像を登録<input type="file" accept="image/*" data-kind="ai" class="vh ph"></label>${photo[e.id]?`<button class="btn g" id="phDel">画像を外す</button>`:""}`:""}</div>
+  <div class="row"><label class="fld" style="flex:1 1 220px;margin:0"><span>部室での置き場所</span><input id="locIn" maxlength="60" placeholder="例：赤い工具箱の2段目" value="${esc(loc[e.id]||"")}"></label><button class="btn g" id="locSave" style="align-self:flex-end">保存</button></div>`:""}
+  ${MODE==="club"?`<details style="margin-top:10px"><summary class="meta" style="cursor:pointer;min-height:32px">AI画像用のプロンプト</summary><p class="meta" style="margin:6px 0" id="pTxt">${esc(promptOf(e))}</p><button class="btn g" id="pCopy">コピー</button></details>`:""}
+  <h3>部室でのおすすめの置き場所</h3>${zoneBox(e)}
+  <h3>通称・呼び方</h3><div class="pills" id="slp">${slangPills(e)}</div>
+  ${db?`<div class="row"><input id="slIn" placeholder="部内での呼び名を追加" aria-label="部内での呼び名"><button class="btn g" id="slAdd">追加</button></div>`:""}
+  <h3>使う場面</h3><p>${esc(e.s)}</p>
+  ${e.h.length?`<h3>使い方</h3><ol>${e.h.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`:""}
+  ${e.t?`<h3>注意・コツ</h3><p class="warn">${esc(e.t)}</p>`:""}
+  ${gl.length?`<h3>似た工具との使い分け</h3><div class="row" id="rg">${gl.map(g=>`<button class="btn g" data-g="${g.id}">${esc(g.t)} →</button>`).join("")}</div>`:""}
+  ${e.club?`<p class="meta" style="margin-top:14px">登録：${esc(e.by||"部員")}</p><div class="row"><button class="btn g" id="ed">編集</button><button class="btn g" id="del">削除</button></div>`
+    :db?`${e.edited?`<p class="meta" style="margin-top:14px">部員が編集した内容です（編集：${esc(e.by||"部員")}）</p>`:""}<div class="row" style="margin-top:14px"><button class="btn g" id="ed">呼び名・用途・注意点を編集</button>${e.edited?`<button class="btn g" id="rv">元の内容に戻す</button>`:""}</div>`:""}
+  <p class="msg" id="dmsg"></p>`;
+  ov.classList.add("on");$("#cx").focus();$("#cx").onclick=close;
+  if(MODE==="club")$("#pCopy").onclick=ev=>copy(promptOf(e),ev.currentTarget);
+  if(from)$("#bk").onclick=()=>openGuide(from);
+  if(gl.length)$("#rg").onclick=ev=>{const b=ev.target.closest("[data-g]");if(b)openGuide(b.dataset.g)};
+  if(!db)return;
+  $("#dHave").onchange=ev=>{setHave(e.id,ev.target.checked);openDetail(e.id)};
+  $("#locSave").onclick=async ev=>{const v=$("#locIn").value.trim().slice(0,60),b=ev.currentTarget;b.disabled=true;const er=await setLoc(e.id,v);b.disabled=false;$("#dmsg").textContent=er;if(!er){b.textContent="保存しました";setTimeout(()=>{b.textContent="保存"},1500)}};
+  if(assets){
+    sh.querySelectorAll(".ph").forEach(inp=>inp.onchange=async ev=>{const f=ev.target.files&&ev.target.files[0],k=ev.target.dataset.kind==="ai"?"ai":"real";if(!f)return;$("#dmsg").textContent="画像をアップロード中…";
+      try{const r=await assets.upload(await shrink(f));await db.doc("photo/"+e.id).set({asset:r.id,kind:k,at:Date.now()});photo[e.id]={a:r.id,k};render();openDetail(e.id)}catch(err){$("#dmsg").textContent=errText(err)}});
+    if(photo[e.id])$("#phDel").onclick=async()=>{try{await db.doc("photo/"+e.id).delete();delete photo[e.id];render();openDetail(e.id)}catch(err){$("#dmsg").textContent=errText(err)}};
+  }
+  $("#slAdd").onclick=async()=>{const v=$("#slIn").value.trim().slice(0,30);if(!v)return;const l=[...(slang[e.id]||[])];if(l.includes(v))return;l.push(v);
+    try{await db.doc("slang/"+e.id).set({list:l});$("#slIn").value=""}catch(err){$("#dmsg").textContent=errText(err)}};
+  $("#slp").onclick=async ev=>{const b=ev.target.closest("[data-rm]");if(!b)return;const l=(slang[e.id]||[]).filter((_,i)=>i!==+b.dataset.rm);
+    try{await db.doc("slang/"+e.id).set({list:l})}catch(err){$("#dmsg").textContent=errText(err)}};
+  $("#ed").onclick=()=>openForm(e);
+  if(e.edited)$("#rv").onclick=async ev=>{const b=ev.currentTarget;if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="本当に元に戻す";b.classList.replace("g","p");return}
+    try{await db.doc("edits/"+e.id).delete();delete edits[e.id];render();openDetail(e.id)}catch(err){$("#dmsg").textContent=errText(err)}};
+  if(e.club){
+    $("#del").onclick=async ev=>{const b=ev.currentTarget;if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="本当に削除する";b.classList.replace("g","p");return}
+      try{await db.doc("tools/"+e.id).delete();close()}catch(err){$("#dmsg").textContent=errText(err)}};
+  }
+}
+
+function openForm(e){
+  sh.onclick=null;cur=null;const v=e||{},base=!!e&&!e.club;
+  sh.innerHTML=`<div class="top"><span class="meta">${base?"図鑑の内容を編集（元の内容にはいつでも戻せます）":e?"登録内容を編集":"工具を新しく登録"}</span><button class="x" id="cx" aria-label="閉じる">×</button></div>
+  <h2 id="shTitle">${e?"編集":"工具を登録"}</h2>
+  <form id="fm">
+  <label class="fld"><span>正式な名前（必須）</span><input id="fn" required maxlength="40" value="${esc(v.n||"")}"></label>
+  <label class="fld"><span>通称（「、」区切り）</span><input id="fa" maxlength="120" value="${esc((v.a||[]).join("、"))}"></label>
+  <label class="fld"><span>種類</span><select id="fc">${CATS.map(c=>`<option${c===(v.c||"その他")?" selected":""}>${esc(c)}</option>`).join("")}</select></label>
+  <label class="fld"><span>絵（いちばん近い形）</span><select id="fi">${Object.keys(IC).map(k=>`<option value="${k}"${k===(v.i||"kit")?" selected":""}>${k}</option>`).join("")}</select></label>
+  <div class="fld"><span>こんな作業のとき</span><div class="checks">${TAGS.map(t=>`<label><input type="checkbox" value="${esc(t)}"${(v.g||[]).includes(t)?" checked":""}>${esc(t)}</label>`).join("")}</div></div>
+  <label class="fld"><span>使う場面</span><textarea id="fs" maxlength="400">${esc(v.s||"")}</textarea></label>
+  <label class="fld"><span>使い方（1行に1手順）</span><textarea id="fh" maxlength="800">${esc((v.h||[]).join("\n"))}</textarea></label>
+  <label class="fld"><span>注意・コツ</span><textarea id="ft" maxlength="400">${esc(v.t||"")}</textarea></label>
+  <label class="fld"><span>${base?"編集した人":"登録した人"}（任意）</span><input id="fb" maxlength="20" value="${esc(v.by||"")}"></label>
+  <div class="row"><button class="btn p" type="submit">保存</button><button class="btn g" type="button" id="cn">キャンセル</button></div>
+  <p class="msg" id="fmsg"></p></form>`;
+  ov.classList.add("on");$("#fn").focus();
+  $("#cx").onclick=close;$("#cn").onclick=()=>e?openDetail(e.id):close();
+  $("#fm").addEventListener("submit",async ev=>{ev.preventDefault();
+    const o={n:$("#fn").value.trim(),a:$("#fa").value.split(/[、,，]/).map(x=>x.trim()).filter(Boolean),c:$("#fc").value,i:$("#fi").value,
+      g:[...sh.querySelectorAll(".checks input:checked")].map(x=>x.value),s:$("#fs").value.trim(),
+      h:$("#fh").value.split("\n").map(x=>x.trim()).filter(Boolean),t:$("#ft").value.trim(),by:$("#fb").value.trim(),at:Date.now()};
+    if(!o.n){$("#fmsg").textContent="名前を入れてください。";return}
+    const btn=sh.querySelector("[type=submit]");btn.disabled=true;
+    try{if(base){await db.doc("edits/"+e.id).set(o);edits[e.id]=o;render();openDetail(e.id);return}
+      let id=e&&e.id;if(id)await db.doc("tools/"+id).set(o);else id=(await db.collection("tools").add(o)).id;
+      club=[...club.filter(x=>x.id!==id),clean(o,id,true)];render();openDetail(id)}
+    catch(err){$("#fmsg").textContent=errText(err);btn.disabled=false}
+  });
+}
+$("#addBtn").addEventListener("click",()=>openForm(null));
+
+async function copy(text,btn){
+  const old=btn.textContent;
+  try{await navigator.clipboard.writeText(text);btn.textContent="コピーしました"}
+  catch(_){btn.textContent="長押しで選択してコピーしてください"}
+  setTimeout(()=>{btn.textContent=old},1800);
+}
+let onlyMissing=true;
+function openPrompts(){
+  sh.onclick=null;cur=null;
+  const list=all().filter(e=>!onlyMissing||!picKind(e));
+  sh.innerHTML=`<div class="top"><span class="meta">ChatGPTなどで画像を作るとき用</span><button class="x" id="cx" aria-label="閉じる">×</button></div>
+  <h2 id="shTitle">AI画像プロンプト一覧</h2>
+  <p class="meta">プロンプトをコピーして画像生成AIに貼り付け、できた画像は各工具の詳細画面の「AI画像を登録」から登録します。まとめて組み込む場合は、ファイル名を「ID.png」（例：e01.png）にしてください。形が実物と違わないか、詳しい人の確認を受けてから登録するのがおすすめです。</p>
+  <div class="row"><label class="have" style="border:1px solid var(--line);border-radius:10px"><input type="checkbox" id="pm"${onlyMissing?" checked":""}>画像がまだの工具だけ</label><button class="btn g" id="pAll">表示中をまとめてコピー（${list.length}件）</button></div>
+  <ol style="list-style:none;padding:0;margin:14px 0 0">${list.map(e=>`<li style="border-top:1px solid var(--line);padding:12px 0"><div class="top"><span><b>${esc(e.id)}</b>　${esc(e.n)}</span><span class="meta">${picKind(e)==="ai"?"AI画像あり":picKind(e)==="real"?"実物写真あり":"未登録"}</span></div><p class="meta" style="margin:6px 0">${esc(promptOf(e))}</p><div class="row" style="margin-top:4px"><button class="btn g" data-cp="${esc(e.id)}">コピー</button><button class="btn g" data-op="${esc(e.id)}">詳細を開く</button></div></li>`).join("")||`<li class="meta" style="padding:12px 0">すべての工具に画像があります。</li>`}</ol>`;
+  ov.classList.add("on");$("#cx").focus();$("#cx").onclick=close;
+  $("#pm").onchange=ev=>{onlyMissing=ev.target.checked;openPrompts()};
+  $("#pAll").onclick=ev=>copy(list.map(e=>`【${e.id}】${promptOf(e)}`).join("\n\n"),ev.currentTarget);
+  sh.querySelector("ol").onclick=ev=>{const c=ev.target.closest("[data-cp]"),o=ev.target.closest("[data-op]");
+    if(c){const e=all().find(x=>x.id===c.dataset.cp);if(e)copy(promptOf(e),c)}
+    if(o)openDetail(o.dataset.op)};
+}
+$("#pBtn").addEventListener("click",openPrompts);
+
+const GUIDES=[
+{id:"place",t:"部室での置き場所の決め方",d:"どこに置く？の考え方と一覧",type:"place",
+ lead:"工具は「取り出しやすく、戻しやすい」場所に置きます。戻しにくい場所にある工具は使った後に戻されなくなり、行方不明や散らかりの原因になるからです。迷ったら、次の質問に上から順に答えてください。"},
+{id:"wrench",t:"ボルトを回す工具の選び方",d:"場面別：どのレンチを使う？",type:"flow",
+ lead:"ボルト・ナットを回すときは「力がいるか」「どこにあるか」で工具を選びます。迷ったら、上から順にあてはまるものを探してください。",
+ rows:[
+ {q:"固く締まったボルトを最初に緩める",ok:["b06","b07"],ng:["b01","b12"],n:"ラチェットやトルクレンチで緩めると壊れます。ソケット＋スピンナハンドルが基本。"},
+ {q:"決められたトルクで本締めする",ok:["b12"],n:"ホイールナット・ドレンボルト・足回り・ブレーキは必ずトルクレンチで。"},
+ {q:"緩んだボルトを早く回す（早回し）",ok:["b01","b10"]},
+ {q:"ソケットが入らない狭い場所",ok:["b07","b10"]},
+ {q:"配管の途中にあって、輪がかけられないナット",ok:["b08"],n:"ブレーキ・クラッチの配管ナットはスパナ禁止。必ずフレアナットレンチ。"},
+ {q:"ブレーキ配管・クラッチ配管のナット",ok:["b11"],ng:["b08"]},
+ {q:"奥まった場所のボルト",ok:["b04","b05"],n:"ユニバは角度をつけすぎると外れやすい。強い力をかけるときはまっすぐ当てる。"},
+ {q:"ボルトが長く突き出たナット",ok:["b03"]},
+ {q:"ホイールナットを外す・付ける",ok:["b14","b06","b13","b12"],n:"インパクトは仮締めまで。最後は必ずトルクレンチで対角順に本締め。"},
+ {q:"裏側のナットが一緒に回ってしまう（共回り）",ok:["b07","b09"],n:"片方をメガネやコンビで押さえて、反対側を回す。"},
+ {q:"頭が六角の穴・星形のボルト",ok:["b15","e47","b16","e48"],n:"六角レンチとトルクスは代用不可。サイズ違いもすぐ舐めます。"},
+ {q:"頭が舐めてしまった",ok:["e45","b25"],n:"これ以上舐めないよう、早めに切り替える。"}
+ ]},
+{id:"hex12",t:"6角と12角の違い",d:"ソケット・メガネの口の形",type:"hex",
+ lead:"ソケットやメガネレンチの口には、6角（6ポイント）と12角（12ポイント）があります。見た目は似ていますが、ボルトの押し方が違います。",
+ opts:[
+ {n:"6角（6ポイント）",ids:["b02"],o:["ボルトの平らな面で押すので、力が逃げにくい","舐めにくく、固いボルト・大きなトルクに強い"],x:["口の向きが60°ごとにしか合わないので、振り幅が取れない場所ではかけ直しにくい"],u:"固着ボルトの緩め、本締め、ホイールナット。ソケットは6角が基本。"},
+ {n:"12角（12ポイント）",ids:["b07"],o:["30°ごとにかけられるので、狭い場所でもかけ直しやすい","12角ボルト（ダブルヘックス）にも使える"],x:["ボルトの角に近いところで押すので、強い力で舐めやすい","錆びたボルトや角が丸くなったボルトには向かない"],u:"狭い場所での早回し。メガネレンチは12角が多い。"}
+ ],sum:"固いボルトは「6角ソケット＋スピンナハンドル」で緩める。12角のメガネは、緩んでから・狭い場所で使う。"},
+{id:"drive",t:"差込角の選び方",d:"1/4・3/8・1/2インチ",type:"opts",
+ lead:"差込角は、ハンドルとソケットをつなぐ四角い部分の大きさです。大きいほど強い力に耐えます。ハンドルとソケットの差込角はそろえてください（変換はソケットアダプター）。",
+ opts:[
+ {n:"1/4インチ（6.35mm）",ids:["b01"],o:["小さくて軽く、狭い場所に入る"],x:["強い力をかけると折れる"],u:"内装、電装、10mm以下くらいの小さいボルト。"},
+ {n:"3/8インチ（9.5mm）",ids:["b02"],o:["車いじりで一番よく使う標準サイズ","工具の種類が多くそろえやすい"],x:["固着した大きいボルトには力不足なことがある"],u:"エンジンまわり・足回りの10〜19mmくらいのボルト全般。"},
+ {n:"1/2インチ（12.7mm）",ids:["b06","b12"],o:["大きなトルクに耐える"],x:["大きく重いので狭い場所に入りにくい"],u:"ホイールナット、ハブナット、足回りの大きいボルト。"}
+ ],sum:"迷ったら3/8を基本に、ホイールや固いボルトは1/2。サイズの目安はメーカーやセットによって違います。"},
+{id:"wtype",t:"メガネ・スパナ・フレアナット",d:"手で持つレンチの違い",type:"opts",
+ lead:"手で持つレンチは、口の形で「どれだけ強く回せるか」「どこにかけられるか」が変わります。",
+ opts:[
+ {n:"メガネレンチ",ids:["b07"],o:["ボルトを全周で包むので舐めにくい","ソケットが入らない場所でも使える"],x:["上から（または横から輪を通して）かける必要がある"],u:"ソケットが入らない場所、共回りの押さえ。"},
+ {n:"スパナ",ids:["b08"],o:["横から差し込めるので配管の途中にもかけられる"],x:["2面しかつかまないので、強い力で口が開いて舐めやすい"],u:"軽い力で回す・押さえる。本締めや固い緩めには使わない。"},
+ {n:"コンビネーションレンチ",ids:["b09"],o:["片側メガネ、片側スパナで1本2役"],x:["両端が同じサイズなので本数が要る"],u:"早回しはスパナ側、最初と最後はメガネ側。"},
+ {n:"フレアナットレンチ",ids:["b11"],o:["切り欠きから配管を通して、ナットを広く包める"],x:["配管ナット以外の高トルク用途には向かない"],u:"ブレーキ・クラッチの配管ナットは必ずこれ。"}
+ ]},
+{id:"hammer",t:"ハンマーの使い分け",d:"プラ・銅・鉄",type:"opts",
+ lead:"叩く相手が柔らかいほど、柔らかいハンマーを選びます。",
+ opts:[
+ {n:"プラスチックハンマー",ids:["b20"],o:["部品を傷めにくい"],x:["打撃力は弱め"],u:"ホイールやケース類、アルミ部品を叩いて外す。"},
+ {n:"銅ハンマー",ids:["e32"],o:["重さがあるのに部品を傷めにくい"],x:["頭が潰れて消耗する"],u:"シャフトの端など、直接強めに叩きたいところ。"},
+ {n:"ハンマー（鉄）",ids:["e31"],o:["一番強く叩ける"],x:["部品を直接叩くと変形・傷の原因"],u:"ポンチ・タガネ・貫通ドライバーを叩く。"}
+ ]},
+{id:"grip",t:"つかむ工具の使い分け",d:"ペンチ・プライヤー類",type:"opts",
+ lead:"プライヤー類でボルト・ナットを回すのは基本NG。カドが潰れます。",
+ opts:[
+ {n:"ラジオペンチ",ids:["b22"],o:["細かい部品・ピン・配線をつまめる"],x:["強い力ではつかめない"],u:"小物の取り付け、配線作業。"},
+ {n:"ウォーターポンププライヤー",ids:["b24"],o:["口が大きく開き、太いものをつかめる"],x:["つかんだ物にキズが付く"],u:"ホースバンド、太いパイプ。"},
+ {n:"バイスグリップ",ids:["b25"],o:["ロックして手を離せる、強くつかめる"],x:["部品に傷が残る"],u:"舐めたボルトの救出、仮固定。"},
+ {n:"スナップリングプライヤー",ids:["e28"],o:["止め輪専用で確実に外せる"],x:["穴用・軸用を間違えると使えない"],u:"スナップリング（サークリップ）の脱着。"}
+ ]},
+{id:"driver",t:"ドライバーの使い分け",d:"普通・貫通・インパクト",type:"opts",
+ lead:"ネジの溝に合ったサイズを選ぶのが一番大事。固いネジは無理に回さず、叩けるタイプに切り替えます。",
+ opts:[
+ {n:"プラス・マイナスドライバー",ids:["b17","b18"],o:["普段のネジ回しに"],x:["叩くと柄が割れる。こじるのもNG"],u:"内装・電装の普通のネジ。"},
+ {n:"貫通ドライバー",ids:["b19"],o:["後ろを叩いてショックを与えられる"],x:["重くて細かい作業はしにくい"],u:"少し固いネジ。"},
+ {n:"ハンドインパクトドライバー",ids:["e50"],o:["叩いた力が回す力になる"],x:["しっかり固定できる部品でないと使いにくい"],u:"固着したネジ（ブレーキローターの固定ネジなど）。"},
+ {n:"トルクスドライバー",ids:["b16"],o:["星形ネジに確実にかかる"],x:["プラス・六角での代用は不可"],u:"星形の穴のネジ。"}
+ ]}
+];
+const guideIds=g=>g.type==="place"?[]:g.type==="flow"?g.rows.flatMap(r=>[...(r.ok||[]),...(r.ng||[])]):g.opts.flatMap(o=>o.ids);
+const tbtn=(id,ng)=>{const e=all().find(x=>x.id===id);return e?`<button class="tb${ng?" ng":""}" data-t="${esc(id)}"><span class="pic">${picHtml(e)}</span>${esc(e.n)}</button>`:""};
+const poly=(r,n,off)=>Array.from({length:n},(_,k)=>{const a=(k*360/n+off)*Math.PI/180;return [60+r*Math.cos(a),60+r*Math.sin(a)]});
+const P=pts=>pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ");
+function hexFig(twelve){
+  const R=44,bolt=poly(38,6,0);
+  const open=twelve?Array.from({length:24},(_,k)=>{const a=(k*15)*Math.PI/180,r=k%2?R*Math.cos(Math.PI/6)/Math.cos(Math.PI/12):R;return [60+r*Math.cos(a),60+r*Math.sin(a)]}):poly(R,6,0);
+  const dots=twelve?bolt:bolt.map((c,i)=>{const n=bolt[(i+1)%6];return [c[0]+(n[0]-c[0])*.25,c[1]+(n[1]-c[1])*.25]});
+  return `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="57" fill="var(--steel)" stroke="var(--ink)" stroke-width="1.5"/><polygon points="${P(open)}" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5"/><polygon points="${P(bolt)}" fill="#8e979f" stroke="var(--ink)" stroke-width="1.5"/>${dots.map(d=>`<circle cx="${d[0].toFixed(1)}" cy="${d[1].toFixed(1)}" r="4.5" fill="var(--red)" stroke="#fff" stroke-width="1.2"/>`).join("")}</svg>`;
+}
+function openGuide(id){
+  const g=GUIDES.find(x=>x.id===id);if(!g)return;cur=null;
+  let body="";
+  if(g.type==="place"){
+    const qs=[["危険物？（オイル・ケミカル・バッテリーなど）","消耗品・油脂ゾーン。火の気から離し、トレーの上に。エアバッグは保管せず業者に相談。"],["湿気や日光で傷む？","工具・電装品・ゴム部品は必ず屋内。傷まない大きい物（タイヤなど）だけカバーをかけて屋外も可。"],["重い・大きい？","床置きエリア、または棚の下段。重い物を高い場所に置かない。"],["作業台でしか使わない？","作業台まわり（パーツ作業エリア）。測定具・電装工具・万力など。"],["使う頻度は？","毎回ならツールワゴン（腰〜肩の高さ）、月に数回なら工具ゾーンの棚、年に数回なら工具ゾーンの奥。"]];
+    body=`<ol class="flow">${qs.map(q=>`<li><span class="q">${esc(q[0])}</span><p class="note">${esc(q[1])}</p></li>`).join("")}</ol>
+    <p class="sum">いちばん使いやすい「腰〜肩の高さで手前」は、いちばんよく使う工具のために空けておく。</p>
+    <ul class="prin"><li>1つの工具に、定位置は1つだけ</li><li>定位置はラベルや工具の形の枠で、見てわかるようにする</li><li>セットで使う工具はまとめて置く</li><li>リフトの下・車の周り・通路には物を置かない</li></ul>
+    <h3>置き場所ごとの工具一覧</h3>${ZK.map(k=>{const z=ZONES[k],ids=all().filter(e=>zoneOf(e)===k);return `<div class="zsec"><h4><span class="zn" style="${zstyle(k)}">${esc(z.n)}</span>${ids.length}種類</h4><p class="meta">${esc(z.w)}／${esc(z.h)}／${esc(z.f)}</p><div class="tl">${ids.map(e=>tbtn(e.id)).join("")}</div></div>`}).join("")}`;
+  }
+  else if(g.type==="flow")body=`<ol class="flow">${g.rows.map(r=>`<li><span class="q">${esc(r.q)}</span><div class="tl">${(r.ok||[]).map(i=>tbtn(i)).join("")}${(r.ng||[]).map(i=>tbtn(i,true)).join("")}</div>${r.n?`<p class="note">${esc(r.n)}</p>`:""}</li>`).join("")}</ol>`;
+  else{
+    if(g.type==="hex")body+=`<div class="dg"><figure>${hexFig(false)}<figcaption>6角<span>赤い点＝面で押す</span></figcaption></figure><figure>${hexFig(true)}<figcaption>12角<span>赤い点＝角で押す</span></figcaption></figure></div>`;
+    body+=g.opts.map(o=>{const e=all().find(x=>x.id===o.ids[0]);return `<div class="opt"><span class="pic">${e?picHtml(e):""}</span><div><h4>${esc(o.n)}</h4><ul>${o.o.map(x=>`<li class="pro">${esc(x)}</li>`).join("")}${o.x.map(x=>`<li class="con">${esc(x)}</li>`).join("")}</ul><p class="use">使う場面：${esc(o.u)}</p><div class="tl" style="margin-top:6px">${o.ids.map(i=>tbtn(i)).join("")}</div></div></div>`}).join("");
+  }
+  sh.innerHTML=`<div class="top"><span class="meta">${g.type==="place"?"置き場所ガイド":"使い分けガイド"}</span><button class="x" id="cx" aria-label="閉じる">×</button></div>
+  <h2 id="shTitle">${esc(g.t)}</h2><p>${esc(g.lead)}</p>${g.sum?`<p class="sum">${esc(g.sum)}</p>`:""}${body}
+  <div class="row" style="margin-top:16px">${GUIDES.filter(x=>x.id!==g.id).map(x=>`<button class="btn g" data-g="${x.id}">${esc(x.t)}</button>`).join("")}</div>`;
+  ov.classList.add("on");sh.scrollTop=0;$("#cx").focus();$("#cx").onclick=close;
+  sh.onclick=ev=>{const t=ev.target.closest("[data-t]"),o=ev.target.closest("[data-g]");if(t){sh.onclick=null;openDetail(t.dataset.t,g.id)}else if(o){openGuide(o.dataset.g)}};
+}
+$("#gtiles").innerHTML=GUIDES.map(g=>`<button class="gt" data-g="${g.id}"><b>${esc(g.t)}</b><span>${esc(g.d)}</span></button>`).join("");
+$("#gtiles").onclick=ev=>{const b=ev.target.closest("[data-g]");if(b)openGuide(b.dataset.g)};
+
+
+(document.getElementById("toolsData")?Promise.resolve().then(()=>JSON.parse(document.getElementById("toolsData").textContent)):fetch("tools.json").then(r=>r.json())).then(d=>{BASE=(Array.isArray(d)?d:[]).filter(x=>x&&x.id).map(x=>clean(x,String(x.id),false));render()})
+  .catch(()=>{$("#count").textContent="工具リストを読み込めませんでした。ページを開き直してください。"});
+
+if(MODE==="public"){$("#pBtn").hidden=true;$("#footNote").textContent="絵は工具の種類をあらわすイメージ図です。「AI」の印が付いた画像はAIで生成したイメージで、実物と細部が違うことがあります。締め付けトルクやサイズは車種で違うので、数値は必ず整備書・取扱説明書で確認してください。置き場所は部室の配置ロードマップの考え方にもとづくおすすめです。部室の広さや設備に合わせて調整してください。"}
+function extBackend(){
+  const KEYN="toolzukan-key";let key="";try{key=localStorage.getItem(KEYN)||""}catch(_){}
+  const state={},subs={};
+  const snap=c=>({docs:Object.entries(state[c]||{}).map(([id,v])=>({id,exists:true,data:()=>v})),metadata:{fromCache:false,hasPendingWrites:false}});
+  const fire=c=>(subs[c]||[]).forEach(f=>{try{f(snap(c))}catch(_){}});
+  const fail=code=>{const e=new Error(code);e.code=code;return e};
+  async function post(body){let j;try{const r=await fetch(API_URL,{method:"POST",body:JSON.stringify({...body,key})});j=await r.json()}catch(_){throw fail("unavailable")}if(!j||!j.ok)throw fail((j&&j.error)||"server");return j}
+  async function pull(){let j;try{const r=await fetch(API_URL+"?key="+encodeURIComponent(key)+"&t="+Date.now());j=await r.json()}catch(_){throw fail("unavailable")}if(!j||!j.ok)throw fail((j&&j.error)||"server");for(const c of Object.keys(j.data||{})){state[c]=j.data[c]||{};fire(c)}}
+  const doc=p=>{const [c,id]=p.split("/");return{
+    set:async v=>{const old=(state[c]||{})[id];(state[c]=state[c]||{})[id]=v;fire(c);try{await post({op:"set",col:c,id,data:v})}catch(e){if(old===undefined)delete state[c][id];else state[c][id]=old;fire(c);throw e}},
+    delete:async()=>{const old=(state[c]||{})[id];if(state[c])delete state[c][id];fire(c);try{await post({op:"delete",col:c,id})}catch(e){if(old!==undefined){state[c][id]=old;fire(c)}throw e}}}};
+  const db={doc,collection:c=>({doc:id=>doc(c+"/"+id),
+    add:async v=>{const j=await post({op:"add",col:c,data:v});(state[c]=state[c]||{})[j.id]=v;fire(c);return{id:j.id}},
+    onSnapshot:f=>{(subs[c]=subs[c]||[]).push(f);if(state[c])setTimeout(()=>f(snap(c)),0);return()=>{}}})};
+  const assets={upload:async blob=>{const b64=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(",")[1]);fr.onerror=rej;fr.readAsDataURL(blob)});const j=await post({op:"upload",mime:blob.type||"image/jpeg",b64});return{id:j.id}}};
+  return{db,assets,pull,hasKey:()=>!!key,setKey:k=>{key=k;try{localStorage.setItem(KEYN,k)}catch(_){}},clearKey:()=>{key="";try{localStorage.removeItem(KEYN)}catch(_){}}};
+}
+function askKey(X,wrong){return new Promise(res=>{
+  sh.onclick=null;cur=null;
+  sh.innerHTML=`<div class="top"><span class="meta">部員用</span><button class="x" id="cx" aria-label="閉じる">×</button></div><h2 id="shTitle">部の合言葉を入力</h2>
+  <p>「部室にある」チェック、置き場所、写真、呼び名の追加や編集は、部の合言葉を入れると使えます。合言葉はこの端末に保存されます。</p>
+  ${wrong?`<p class="msg">合言葉が違います。もう一度入力してください。</p>`:""}
+  <form id="kf"><label class="fld"><span>合言葉</span><input id="kin" type="password" autocomplete="current-password" required></label>
+  <div class="row"><button class="btn p" type="submit">入る</button><button class="btn g" type="button" id="kskip">今は見るだけにする</button></div></form>`;
+  ov.classList.add("on");$("#kin").focus();keyWait=res;
+  $("#cx").onclick=close;$("#kskip").onclick=close;
+  $("#kf").onsubmit=ev=>{ev.preventDefault();const v=$("#kin").value.trim();if(!v)return;X.setKey(v);keyWait=null;ov.classList.remove("on");res(true)};
+})}
+async function connect(){
+  const msg=$("#dbmsg");
+  if(MODE==="ext"){
+    if(!API_URL){msg.textContent="データの保存先（API_URL）がまだ設定されていません。README.mdの手順で設定してください。";return null}
+    const X=extBackend();
+    const kb=$("#keyBtn");kb.hidden=false;kb.onclick=()=>{X.clearKey();location.reload()};
+    if(!X.hasKey()&&!(await askKey(X,false))){msg.textContent="合言葉を入れると「部室にある」チェックや置き場所が使えます。";kb.textContent="合言葉を入れる";return null}
+    for(;;){
+      try{await X.pull();break}
+      catch(e){
+        if(e.code==="auth"){X.clearKey();if(!(await askKey(X,true))){msg.textContent="合言葉を入れると「部室にある」チェックや置き場所が使えます。";kb.textContent="合言葉を入れる";return null}}
+        else{msg.textContent="部員のデータを読み込めませんでした。通信状態を確認して、ページを開き直してください。";return null}
+      }
+    }
+    const tick=()=>{if(document.visibilityState==="visible")X.pull().catch(()=>{})};
+    setInterval(tick,60000);document.addEventListener("visibilitychange",tick);
+    return{db:X.db,assets:X.assets};
+  }
+  let d=null,a=null;
+  try{d=await window.claude?.use?.("db")}catch(_){d=null}
+  if(!d){msg.textContent="「部室にある」チェック・写真・部員による追加は、claude.aiにサインインして開くと使えます。";return null}
+  try{a=await window.claude.use("assets")}catch(_){a=null}
+  return{db:d,assets:a};
+}
+if(MODE!=="public")(async()=>{
+  const B=await connect();if(!B)return;db=B.db;assets=B.assets;
+  $("#addBtn").hidden=false;$("#haveWrap").hidden=false;render();
+  const msg=$("#dbmsg");
+  const timer=setTimeout(()=>{msg.textContent="部員のデータをまだ読み込めていません。"},10000);
+  const fail=()=>{clearTimeout(timer);msg.textContent="部員のデータを読み込めませんでした。"};
+  const refreshOpen=()=>{if(cur&&ov.classList.contains("on")&&!document.activeElement?.matches("#slIn")){const e=all().find(x=>x.id===cur);const p=$("#slp");if(e&&p)p.innerHTML=slangPills(e)}};
+  db.collection("tools").onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(timer);msg.textContent=""}
+    club=s.docs.filter(d=>d.exists).map(d=>clean(d.data()||{},d.id,true));render()},fail);
+  db.collection("have").onSnapshot(s=>{have={};loc={};s.docs.forEach(d=>{if(!d.exists)return;const x=d.data()||{};if(x.on===true)have[d.id]=true;if(typeof x.loc==="string"&&x.loc)loc[d.id]=x.loc.slice(0,60)});render()},()=>{});
+  db.collection("photo").onSnapshot(s=>{photo={};s.docs.forEach(d=>{const x=d.data()||{};if(d.exists&&typeof x.asset==="string"&&/^[\w-]+$/.test(x.asset))photo[d.id]={a:x.asset,k:x.kind==="ai"?"ai":"real"}});render()},()=>{});
+  db.collection("edits").onSnapshot(s=>{edits={};s.docs.forEach(d=>{if(d.exists){const x={...(d.data()||{})};delete x.p;delete x.en;edits[d.id]=x}});render()},()=>{});
+  db.collection("slang").onSnapshot(s=>{slang={};s.docs.forEach(d=>{if(d.exists)slang[d.id]=arr((d.data()||{}).list)});render();refreshOpen()},()=>{});
+})();
+}
+</script>
+</body></html>
